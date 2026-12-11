@@ -1,0 +1,53 @@
+name: Dựng trang demo
+
+# Mỗi lần cập nhật code: chạy mô phỏng 6 tuần tin nhắn để sinh dữ liệu giả,
+# dựng trang quản lý từ core.js rồi đăng lên GitHub Pages.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sinh dữ liệu demo và dựng trang
+        working-directory: src
+        run: |
+          node sim.js
+          node test.js
+          node build_page.js
+          node -e "
+            const fs = require('fs');
+            let s = fs.readFileSync('index.html', 'utf8');
+            s = s.replace('Trang đang mở ngoài claude.ai hoặc chưa cấp quyền connector – đang hiển thị dữ liệu mẫu.',
+              'Bản demo trên GitHub: 5 nhân viên giả, dữ liệu sinh từ mô phỏng 6 tuần tin nhắn. Bản thật đọc Google Sheet do bot Zalo ghi.');
+            fs.mkdirSync('../_site', { recursive: true });
+            fs.writeFileSync('../_site/index.html', s);
+          "
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
