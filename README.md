@@ -24,11 +24,13 @@ Nhóm Zalo ──@Bot bắt đầu / kết ca / báo cáo──▶ n8n ──▶
 
 Quy tắc mặc định (sửa trong tab `CAU_HINH`, không cần sửa code): ca đủ 8 tiếng = 1 công · muộn quá 10' ghi muộn (không trừ lương) · 4 ngày nghỉ tuần/tháng · OT từ 30' ×1,5, ngày nghỉ ×2, ngày lễ ×3 · lương tháng 13 = lương cứng ÷ 4 trả tháng 4/7/10/1. Chi tiết: [docs/phuong-an.md](docs/phuong-an.md).
 
+Lịch tự động chạy ở các mốc cố định: giờ vào ca + 30' (6h30 · 8h30 · 14h30 theo 3 ca mẫu), 8h00 và 22h30. Khoảng 900 lần chạy/tháng, vừa gói n8n Cloud Starter. Đổi giờ ca thì sửa mốc đầu tiên ở node **Lịch mốc cố định**.
+
 ## Cấu trúc thư mục
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `n8n/Bot-Sen-n8n-workflow.json` | Workflow import vào n8n (webhook Zalo + lịch 15 phút) |
+| `n8n/Bot-Sen-n8n-workflow.json` | Workflow import vào n8n (webhook Zalo + lịch mốc cố định 6h30 · 8h30 · 14h30 · 8h00 · 22h30) |
 | `n8n/Sen-xu-ly-code.js` | Code của node "🌸 Sen xử lý" – dán đè khi cập nhật |
 | `n8n/Chay-Bot-Sen.bat` | Chạy ngrok + n8n trên Windows |
 | `apps-script/Code.gs`, `Index.html` | Trang quản lý chạy bằng Google Apps Script |
