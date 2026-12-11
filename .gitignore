@@ -1,0 +1,12 @@
+# Khoa bi mat - KHONG dua len GitHub
+*service-account*.json
+bot-sen-*.json
+*.key
+.env
+# File sinh ra khi chay build
+src/_filter.js
+src/_sen.js
+src/sent.json
+src/demo.json
+src/gas/
+node_modules/
