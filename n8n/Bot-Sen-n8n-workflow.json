@@ -1,0 +1,896 @@
+{
+  "name": "Bot Sen – Chấm công Team Sale (Zalo)",
+  "nodes": [
+    {
+      "id": "4718431c-8e47-40e4-a422-16247ea1b152",
+      "name": "Zalo Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1000,
+        0
+      ],
+      "webhookId": "04aee63a-6f9b-43a5-8f0e-ca9064a581cc",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sen-zalo",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "c3d57fea-5197-45f9-8198-d35b7b9c7475",
+      "name": "Lịch mỗi 15 phút",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1000,
+        220
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/15 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d0e242a6-342e-4898-ba09-bb3b3c11bd7d",
+      "name": "⚙️ Cài đặt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -760,
+        100
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "262b8116-9290-4332-b750-a8e1cc2ddc23",
+              "name": "BOT_TOKEN",
+              "value": "DAN_BOT_TOKEN_CUA_SEN_VAO_DAY",
+              "type": "string"
+            },
+            {
+              "id": "c95669f8-7461-4504-bfef-56a547d20bc4",
+              "name": "WEBHOOK_SECRET",
+              "value": "doi-chuoi-bi-mat-nay-8-ky-tu-tro-len",
+              "type": "string"
+            },
+            {
+              "id": "e033d98d-895b-4113-b36c-696266efbc9c",
+              "name": "SHEET_ID",
+              "value": "DAN_ID_GOOGLE_SHEET_VAO_DAY",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a89a3ab7-f683-433b-a51a-bd714ccf25f2",
+      "name": "Lọc & chuẩn hoá",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Nhận tin từ Zalo Bot hoặc nhịp lịch 15 phút\nconst set = $('⚙️ Cài đặt').first().json;\nconst j = $input.first().json;\n// --- Nhịp lịch ---\nif (!j.body && !j.headers) return [{ json: { mode: 'tick', ms: Date.now() } }];\n// --- Tin Zalo ---\nconst h = j.headers || {};\nconst secret = h['x-bot-api-secret-token'] || h['X-Bot-Api-Secret-Token'] || '';\nif (set.WEBHOOK_SECRET && secret !== set.WEBHOOK_SECRET) return []; // không phải Zalo gọi\nlet b = j.body || {};\nif (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { return []; } }\nconst r = b.result || b;\nconst ev = r.event_name || '';\nconst m = r.message || {};\nif (ev && !/message\\.text/.test(ev)) return [];          // chỉ xử lý tin chữ\nif (!m.text || (m.from && m.from.is_bot)) return [];\nlet ms = Number(m.date) || Date.now();\nif (ms < 1e12) ms *= 1000;\nif (Math.abs(ms - Date.now()) > 10 * 60 * 1000) ms = Date.now();\nreturn [{ json: { mode: 'msg', ev: {\n  zalo_id: String((m.from || {}).id || ''), ten_zalo: (m.from || {}).display_name || '',\n  chat_id: String((m.chat || {}).id || (m.from || {}).id || ''), chat_type: (m.chat || {}).chat_type || '',\n  text: m.text, ms, message_id: m.message_id || '' } } }];"
+      }
+    },
+    {
+      "id": "e1408083-e9c2-4452-bdad-0ca022b241a2",
+      "name": "Đọc NHAN_VIEN",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -320,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "NHAN_VIEN",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "17e1e01e-0900-43ef-8904-68b8a1e402e9",
+      "name": "Đọc CA_LAM",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -120,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CA_LAM",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "46a084f7-fae0-4497-b4c1-b54ac1a2334b",
+      "name": "Đọc CAU_HINH",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CAU_HINH",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f840cc41-13b8-4d3f-9a19-bcd125f19a10",
+      "name": "Đọc NGAY_LE",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        280,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "NGAY_LE",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0848b387-72fb-43f6-89a5-61e17875f5c5",
+      "name": "Đọc CHAM_CONG",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CHAM_CONG",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c1a63220-d2f0-46fd-bfeb-108267301c49",
+      "name": "Đọc BAO_CAO",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "BAO_CAO",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "69dfe73a-ed11-4cea-8ed9-e88491c6b62d",
+      "name": "Đọc DON_PHEP",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "DON_PHEP",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "932345af-2ef3-4fa7-8b06-8f0c0c228a75",
+      "name": "Đọc BANG_LUONG",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1080,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "BANG_LUONG",
+          "mode": "name"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "292839d3-0f51-4feb-a66b-da3727580a57",
+      "name": "🌸 Sen xử lý",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// ===== BOT SEN – xử lý tin nhắn & lịch tự động =====\n// Logic nằm trong SEN (bên dưới). Quy tắc sửa trong tab CAU_HINH, không cần sửa code.\n// ===== SEN CORE – lõi nghiệp vụ dùng chung cho n8n và trang quản lý =====\n// Không gọi mạng, không phụ thuộc thư viện. Giờ Việt Nam = UTC+7 (không có giờ mùa hè).\nconst SEN = (() => {\n  const TZ_MS = 7 * 3600 * 1000;\n  const pad = n => String(n).padStart(2, '0');\n\n  // ---------- Chuỗi ----------\n  function norm(s) {\n    return String(s == null ? '' : s).toLowerCase()\n      .normalize('NFD').replace(/[̀-ͯ]/g, '')\n      .replace(/đ/g, 'd').replace(/\\s+/g, ' ').trim();\n  }\n  function num(v) {\n    if (v == null || v === '') return 0;\n    if (typeof v === 'number') return v;\n    let s = norm(v).replace(/\\s/g, '');\n    let mult = 1;\n    const tr = s.match(/^(\\d+)(?:tr|trieu)(\\d*)$/);\n    if (tr) return Number(tr[1]) * 1e6 + (tr[2] ? Number(tr[2].padEnd(3, '0').slice(0, 3)) * 1e3 : 0);\n    if (/(tr|trieu)$/.test(s)) { mult = 1e6; s = s.replace(/(tr|trieu)$/, ''); }\n    else if (/k$/.test(s)) { mult = 1e3; s = s.replace(/k$/, ''); }\n    if (mult > 1) s = s.replace(',', '.');\n    else if (/^\\d{1,3}([.,]\\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');\n    else s = s.replace(',', '.');\n    const n = parseFloat(s);\n    return isNaN(n) ? 0 : n * mult;\n  }\n  const money = n => Math.round(n || 0).toLocaleString('vi-VN').replace(/,/g, '.');\n\n  // ---------- Thời gian ----------\n  function local(ms) {\n    const d = new Date(ms + TZ_MS);\n    const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;\n    const hm = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;\n    return { date, hm, str: `${date} ${hm}`, dow: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes() };\n  }\n  // \"2026-12-11 14:03\" | \"11/12/2026 14:03:00\" | \"2026-12-11\" | số serial của Sheets -> ms (giờ VN)\n  function parseDT(v) {\n    if (v == null || v === '') return null;\n    if (typeof v === 'number') return Math.round((v - 25569) * 86400000) - TZ_MS;\n    const s = String(v).trim();\n    let m = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);\n    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) - TZ_MS;\n    m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})(?:\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?/);\n    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) - TZ_MS;\n    return null;\n  }\n  const dateOf = v => { const t = parseDT(v); return t == null ? '' : local(t).date; };\n  const hmOf = v => { const t = parseDT(v); return t == null ? '' : local(t).hm; };\n  const addDays = (date, n) => local(parseDT(date) + n * 86400000).date;\n  const daysInMonth = ym => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };\n  const hmToMin = hm => { const m = String(hm || '').match(/(\\d{1,2})[:h](\\d{2})?/); return m ? +m[1] * 60 + +(m[2] || 0) : null; };\n  const vnDate = d => { const [y, m, dd] = d.split('-'); return `${dd}/${m}`; };\n  const fmtH = mins => { mins = Math.round(mins); const h = Math.floor(mins / 60), m = mins % 60; return m ? `${h}h${pad(m)}` : `${h}h`; };\n  function monthStart(date) { return date.slice(0, 7) + '-01'; }\n  function weekStart(date) { const dow = local(parseDT(date)).dow; return addDays(date, -((dow + 6) % 7)); }\n  function eachDay(from, to) { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) out.push(d); return out; }\n\n  // ---------- Cấu hình ----------\n  const DEFAULT_CFG = {\n    NGAY_NGHI_TUAN: 4, GIO_CONG_CHUAN: 8, NGUONG_NUA_CONG_GIO: 4, CONG_QUEN_KET_CA: 0.5,\n    OT_TOI_THIEU_PHUT: 30, HE_SO_OT_THUONG: 1.5, HE_SO_OT_NGAY_NGHI: 2, HE_SO_OT_LE: 3,\n    CANH_BAO_OT_GIO: 4, TU_DONG_DONG_SAU_GIO: 2, NHAC_BAO_CAO_SAU_PHUT: 30, NHAC_DON_SAU_GIO: 12,\n    NHAC_DAU_CA_SAU_PHUT: 15, GIO_TONG_KET_NGAY: '22:30', GIO_TONG_KET_TUAN: '08:00', GIO_TONG_KET_THANG: '08:00',\n    LUONG13_THANG: '4,7,10,1', PHEP_NAM_MAC_DINH: 12,\n    TS_NANG_SUAT: 30, TS_KET_QUA: 30, TS_CHUYEN_CAN: 15, TS_DUNG_GIO: 10, TS_BAO_CAO: 15,\n    XL_A: 85, XL_B: 70, XL_C: 50, TRU_DIEM_KHONG_PHEP: 5,\n    GROUP_CHAT_ID: '', BOSS_CHAT_ID: '', TEN_BOT: 'Sen', TEN_BOT_ZALO: 'Sen', TEN_TEAM: 'Team Sale'\n  };\n  function cfgFrom(rows) {\n    const c = Object.assign({}, DEFAULT_CFG);\n    (rows || []).forEach(r => {\n      const k = String(r.khoa || '').trim(); if (!k) return;\n      const v = r.gia_tri;\n      c[k] = (typeof DEFAULT_CFG[k] === 'number') ? num(v) : String(v == null ? '' : v).trim();\n    });\n    return c;\n  }\n\n  // ---------- Dữ liệu ----------\n  // data = {nv, ca, le, cc, bc, don, luong, cfg}\n  function prep(raw) {\n    const clean = a => (a || []).filter(r => r && Object.values(r).some(v => v !== '' && v != null));\n    const d = {\n      nv: clean(raw.nv).filter(r => r.ma_nv), ca: clean(raw.ca).filter(r => r.ma_ca),\n      le: clean(raw.le), cc: clean(raw.cc).filter(r => r.ma_nv), bc: clean(raw.bc).filter(r => r.ma_nv),\n      don: clean(raw.don).filter(r => r.ma_don), luong: clean(raw.luong),\n      cfg: raw.cfg && raw.cfg.NGAY_NGHI_TUAN != null ? raw.cfg : cfgFrom(raw.cauhinh)\n    };\n    d.holidays = new Set(d.le.map(r => dateOf(r.ngay)).filter(Boolean));\n    d.ccByKey = {}; d.cc.forEach(r => { d.ccByKey[r.key || (dateOf(r.ngay) + '_' + r.ma_nv)] = r; });\n    d.bcByKey = {}; d.bc.forEach(r => { d.bcByKey[r.key || (dateOf(r.ngay) + '_' + r.ma_nv)] = r; });\n    return d;\n  }\n  const activeStaff = d => d.nv.filter(n => norm(n.trang_thai || 'dang lam') !== 'nghi viec');\n  const sales = d => activeStaff(d).filter(n => norm(n.vai_tro) === 'sale');\n  const isBoss = n => n && norm(n.vai_tro) === 'sep';\n  const isManager = n => n && ['sep', 'quan ly'].includes(norm(n.vai_tro));\n  const bossList = d => activeStaff(d).filter(isBoss);\n  const shortName = n => n ? (n.ten_goi || String(n.ho_ten).split(' ').pop()) : '?';\n\n  // ---------- Ca ----------\n  function shiftInfo(ca) {\n    return { ma: ca.ma_ca, start: hmToMin(ca.gio_bat_dau), end: hmToMin(ca.gio_ket_thuc), grace: num(ca.an_han_phut || 0), ca };\n  }\n  function matchShift(text, d) {\n    const t = norm(text);\n    for (const ca of d.ca) {\n      const aliases = [ca.ma_ca, ca.ten_ca].concat(String(ca.bi_danh || '').split(',')).map(norm).filter(Boolean);\n      if (aliases.some(a => t === a || t === 'ca ' + a)) return ca;\n    }\n    const m = t.match(/(\\d{1,2})(?:[h:](\\d{2})?)?\\s*(?:-|den|toi|–)\\s*(\\d{1,2})/);\n    if (m) {\n      const s = +m[1] * 60 + +(m[2] || 0), e = +m[3] * 60;\n      const hit = d.ca.find(ca => hmToMin(ca.gio_bat_dau) === s && Math.floor(hmToMin(ca.gio_ket_thuc) / 60) * 60 === e)\n        || d.ca.find(ca => hmToMin(ca.gio_bat_dau) === s);\n      if (hit) return hit;\n    }\n    return null;\n  }\n  const shiftLabel = ca => ca ? (ca.ten_ca || ca.ma_ca) : '?';\n\n  // ---------- Tính công 1 dòng ----------\n  function calcRow(row, d) {\n    const cfg = d.cfg;\n    const ca = d.ca.find(c => c.ma_ca === row.ma_ca);\n    const si = ca ? shiftInfo(ca) : null;\n    const tin = parseDT(row.gio_vao), tout = parseDT(row.gio_ra);\n    const r = { phut_lam: 0, phut_muon: 0, phut_ve_som: 0, phut_ot: 0, cong: 0, trang_thai: '', flags: [] };\n    const manual = String(row.sua_tay || '').trim() !== '';\n    if (tin != null && si) {\n      const late = local(tin).min - si.start;\n      if (late > si.grace) r.phut_muon = late;\n    }\n    if (tin != null && tout != null && tout > tin) {\n      const span = Math.round((tout - tin) / 60000);\n      const brk = si ? num(si.ca.nghi_giua_ca_phut || 0) : 0;\n      r.phut_lam = span > 300 ? span - brk : span;\n      if (si && local(tout).min < si.end) r.phut_ve_som = si.end - local(tout).min;\n      const std = cfg.GIO_CONG_CHUAN * 60;\n      if (r.phut_lam >= std) r.cong = 1;\n      else if (r.phut_lam >= cfg.NGUONG_NUA_CONG_GIO * 60) { r.cong = 0.5; r.flags.push('thiếu giờ'); }\n      else { r.cong = 0; r.flags.push('dưới 4h'); }\n      const ot = r.phut_lam - std;\n      if (ot >= cfg.OT_TOI_THIEU_PHUT) r.phut_ot = ot;\n      if (ot > cfg.CANH_BAO_OT_GIO * 60) r.flags.push('OT cao');\n      r.trang_thai = r.cong === 1 ? 'Có mặt' : (r.cong === 0.5 ? 'Nửa công' : 'Thiếu giờ');\n    } else if (tin != null) {\n      if (norm(row.trang_thai) === 'quen ket ca') { r.cong = cfg.CONG_QUEN_KET_CA; r.trang_thai = 'Quên kết ca'; r.flags.push('quên kết ca'); }\n      else r.trang_thai = 'Đang làm';\n    } else if (tout != null) { r.trang_thai = 'Thiếu check-in'; r.flags.push('thiếu check-in'); }\n    if (r.phut_muon) r.flags.push('muộn ' + r.phut_muon + \"'\");\n    if (String(row.doi_ca || '').trim()) r.flags.push('đổi ca');\n    String(row.co || '').split(',').map(s => s.trim()).filter(s => s && !s.startsWith('da_')).forEach(f => { if (!r.flags.includes(f)) r.flags.push(f); });\n    if (manual) { // quản lý sửa tay: ưu tiên số công/OT đã nhập\n      if (row.cong !== '' && row.cong != null) r.cong = num(row.cong);\n      if (row.phut_ot !== '' && row.phut_ot != null) r.phut_ot = num(row.phut_ot);\n      r.flags = r.flags.filter(f => !['quên kết ca', 'thiếu giờ', 'dưới 4h', 'OT cao', 'thiếu check-in', 'nghi chấm hộ'].includes(f));\n      if (r.trang_thai === 'Quên kết ca' || r.trang_thai === 'Thiếu check-in') r.trang_thai = 'Đã sửa';\n    }\n    return r;\n  }\n\n  // ---------- Báo cáo cuối ca ----------\n  const SECTION_KEYS = ['ly_do_chua_chot', 'cau_hoi_khach', 'san_pham_quan_tam', 'de_xuat', 'so_lieu'];\n  function parseReport(text) {\n    const lines = String(text || '').split(/\\r?\\n/);\n    const sec = { 1: [], 2: [], 3: [], 4: [], 5: [] };\n    let cur = 0;\n    for (const raw of lines) {\n      const line = raw.trim();\n      const m = line.match(/^([1-5])\\s*[.)/:-]\\s*(.*)$/);\n      if (m) {\n        cur = +m[1];\n        const rest = m[2]; const idx = rest.indexOf(':');\n        if (idx >= 0 && rest.slice(idx + 1).trim()) sec[cur].push(rest.slice(idx + 1).trim());\n        continue;\n      }\n      if (cur && line) sec[cur].push(line);\n    }\n    const out = { ly_do_chua_chot: sec[1].join('\\n'), cau_hoi_khach: sec[2].join('\\n'), san_pham_quan_tam: sec[3].join('\\n'), de_xuat: sec[4].join('\\n'),\n      cmt_rep: 0, tin_rep: 0, khach_tu_van: 0, don_chot: 0, doanh_so: 0, task: '' };\n    const tasks = [];\n    for (const raw of sec[5]) {\n      const line = raw.replace(/^[-•*+]\\s*/, '');\n      const n = norm(line);\n      const val = (line.split(':').slice(1).join(':') || '').trim();\n      const nums = (val || line).match(/\\d[\\d.,]*(?:\\s*(?:tr|trieu|k))?/gi) || [];\n      if (/cmt|comment|binh luan/.test(n) && /tin|inbox/.test(n) && /\\+/.test(line)) {\n        const m = line.match(/(\\d[\\d.,]*)\\s*\\+\\s*(\\d[\\d.,]*)/);\n        if (m) { out.cmt_rep = num(m[1]); out.tin_rep = num(m[2]); continue; }\n      }\n      if (/doanh so|doanh thu/.test(n) && nums.length) { out.doanh_so = num(nums[0]); continue; }\n      if (/(cmt|comment|binh luan)/.test(n) && nums.length) { out.cmt_rep = num(nums[0]); continue; }\n      if (/(tin nhan|inbox|tin)/.test(n) && /rep|tra loi|xu ly/.test(n) && nums.length) { out.tin_rep = num(nums[0]); continue; }\n      if (/khach/.test(n) && /tu van|tiep|inbox|hoi/.test(n) && nums.length) { out.khach_tu_van = num(nums[0]); continue; }\n      if (/don/.test(n) && /chot|ban|len/.test(n) && nums.length) { out.don_chot = num(nums[nums.length - 1]); continue; }\n      if (/^task\\s*:/.test(n)) { if (val) tasks.push(val); continue; }\n      tasks.push(line);\n    }\n    out.task = tasks.join('; ');\n    const empty = [];\n    if (!out.ly_do_chua_chot.trim()) empty.push(1);\n    if (!out.cau_hoi_khach.trim()) empty.push(2);\n    if (!out.san_pham_quan_tam.trim()) empty.push(3);\n    if (!out.de_xuat.trim()) empty.push(4);\n    if (!(out.cmt_rep || out.tin_rep || out.don_chot)) empty.push(5);\n    out.muc_trong = empty.join(',');\n    out.do_day_du = (5 - empty.length) / 5;\n    return out;\n  }\n\n  // ---------- Đọc lệnh ----------\n  function parseDayMonth(s, today) {\n    const m = String(s).match(/(\\d{1,2})\\s*\\/\\s*(\\d{1,2})(?:\\s*\\/\\s*(\\d{2,4}))?/);\n    if (!m) return null;\n    let y = m[3] ? +m[3] : +today.slice(0, 4);\n    if (y < 100) y += 2000;\n    if (!m[3]) { const cand = `${y}-${pad(m[2])}-${pad(m[1])}`; if (cand < addDays(today, -60)) y += 1; }\n    return `${y}-${pad(m[2])}-${pad(m[1])}`;\n  }\n  function parseRange(s, today) {\n    const parts = String(s).split(/\\s*(?:-|đến|den|–|→)\\s*(?=\\d{1,2}\\s*\\/)/);\n    const a = parseDayMonth(parts[0], today); if (!a) return null;\n    const b = parts[1] ? parseDayMonth(parts[1], today) : a;\n    return b && b >= a ? { from: a, to: b } : null;\n  }\n  function parseCommand(textIn, today) {\n    const text = String(textIn || '').replace(/^\\s*@\\S+(\\s+bot)?\\s*/i, '').replace(/@sen\\b/ig, '').trim();\n    const n = norm(text);\n    if (/bao cao cuoi ca/.test(n) || /^\\s*(📊)/.test(text) && /bao cao/.test(n)) return { type: 'report', text };\n    const segs = text.split(/\\s+-\\s+|\\s*–\\s*/).map(s => s.trim()).filter(Boolean);\n    const nsegs = segs.map(norm);\n    const idxPN = nsegs.findIndex(s => /^phep nam\\b/.test(s));\n    if (idxPN >= 0) {\n      const rest = segs.slice(idxPN + 1);\n      const range = rest.length ? parseRange(rest[0], today) : null;\n      return { type: 'leave', name: segs.slice(0, idxPN).join(' '), range, reason: rest.slice(1).join(' - ') };\n    }\n    if (segs.length >= 2) {\n      const last = nsegs[nsegs.length - 1];\n      if (/^(bat dau|vao ca|checkin|check in)\\b/.test(last)) return { type: 'in', name: segs.length >= 3 ? segs[0] : '', caText: segs.length >= 3 ? segs[1] : segs[0] };\n      if (/^(ket ca|ket thuc ca|ket thuc|ra ca|checkout|check out)\\b/.test(last)) return { type: 'out', name: segs.length >= 3 ? segs[0] : '', caText: segs.length >= 3 ? segs[1] : segs[0] };\n    }\n    let m;\n    if ((m = n.match(/^huy don\\s*#?(\\d+)/))) return { type: 'cancel', id: m[1] };\n    if (/^duyet het\\b/.test(n)) return { type: 'approve_all' };\n    if (/^duyet luong\\b/.test(n) || n === 'duyet') return { type: 'payroll_ok' };\n    if ((m = text.match(/^\\s*(?:sửa|sua)\\s+(?:lương|luong)\\s*[:\\-]?\\s*([\\s\\S]*)$/i))) return { type: 'payroll_fix', note: m[1].trim() };\n    if ((m = n.match(/^duyet\\s*(?:don)?\\s*#?(\\d+)/))) return { type: 'approve', id: m[1] };\n    if ((m = text.match(/^\\s*(?:từ chối|tu choi)\\s*(?:đơn|don)?\\s*#?(\\d+)\\s*[:\\-]?\\s*([\\s\\S]*)$/i))) return { type: 'reject', id: m[1], note: m[2].trim() };\n    if (/^(giup|help|huong dan|lenh)\\b/.test(n)) return { type: 'help' };\n    if (/^(id|zalo id)$/.test(n)) return { type: 'id' };\n    if (/^don cho\\b/.test(n)) return { type: 'q_pending' };\n    if (/^thi truong\\b|san pham hot/.test(n)) return { type: 'q_market', period: /thang/.test(n) ? 'month' : 'week' };\n    if (/^cua toi\\b|^cua em\\b|^toi thang nay/.test(n)) return { type: 'q_me', period: /tuan/.test(n) ? 'week' : 'month' };\n    if (/^hom nay\\b/.test(n)) return { type: 'q_today' };\n    if (/^hom qua\\b/.test(n)) return { type: 'q_day', date: addDays(today, -1) };\n    if ((m = n.match(/^ngay\\s+(\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?)/))) return { type: 'q_day', date: parseDayMonth(m[1], today) };\n    if (/^tuan nay\\b/.test(n)) return { type: 'q_period', period: 'week' };\n    if (/^tuan truoc\\b/.test(n)) return { type: 'q_period', period: 'lastweek' };\n    if (/^thang nay\\b/.test(n)) return { type: 'q_period', period: 'month' };\n    if (/^thang truoc\\b/.test(n)) return { type: 'q_period', period: 'lastmonth' };\n    if ((m = text.match(/^\\s*(.+?)\\s+(tháng này|thang nay|tuần này|tuan nay|tháng trước|thang truoc)\\s*$/i))) {\n      const p = norm(m[2]); return { type: 'q_person', name: m[1], period: p.startsWith('tuan') ? 'week' : (p.includes('truoc') ? 'lastmonth' : 'month') };\n    }\n    return { type: 'unknown' };\n  }\n\n  // ---------- Kỳ ----------\n  function periodRange(period, today) {\n    if (period === 'week') return { from: weekStart(today), to: today, label: 'tuần này' };\n    if (period === 'lastweek') { const s = addDays(weekStart(today), -7); return { from: s, to: addDays(s, 6), label: 'tuần trước' }; }\n    if (period === 'lastmonth') { const s = monthStart(addDays(monthStart(today), -1)); return { from: s, to: addDays(monthStart(today), -1), label: 'tháng ' + s.slice(5, 7) + '/' + s.slice(0, 4) }; }\n    return { from: monthStart(today), to: today, label: 'tháng ' + today.slice(5, 7) + '/' + today.slice(0, 4) };\n  }\n\n  // ---------- Đơn phép ----------\n  function leaveDaysApproved(d, ma_nv, from, to) {\n    const set = {};\n    d.don.filter(x => x.ma_nv === ma_nv && norm(x.trang_thai) === 'da duyet').forEach(x => {\n      const paidN = x.so_ngay_co_luong === '' || x.so_ngay_co_luong == null ? Infinity : num(x.so_ngay_co_luong);\n      eachDay(dateOf(x.tu_ngay), dateOf(x.den_ngay)).forEach((day, i) => {\n        if (day >= from && day <= to) set[day] = i < paidN ? 'phep' : 'khong_luong';\n      });\n    });\n    return set;\n  }\n  function annualLeaveUsed(d, ma_nv, year, excludeId) {\n    return d.don.filter(x => x.ma_nv === ma_nv && norm(x.trang_thai) === 'da duyet' && String(x.ma_don) !== String(excludeId || ''))\n      .reduce((s, x) => s + eachDay(dateOf(x.tu_ngay), dateOf(x.den_ngay)).filter(day => day.startsWith(year)).length, 0);\n  }\n  const annualQuota = (d, nv) => num(nv.phep_nam || d.cfg.PHEP_NAM_MAC_DINH);\n\n  // ---------- Tổng hợp 1 người trong khoảng ngày ----------\n  function personStats(d, nv, from, to) {\n    const s = { ma_nv: nv.ma_nv, ten: shortName(nv), ho_ten: nv.ho_ten, so_ca: 0, cong: 0, ca_dung_gio: 0, phut_muon: 0, so_lan_muon: 0,\n      phut_ot_thuong: 0, phut_le: 0, ngay_le_nghi: 0, phep: 0, khong_luong: 0, nghi: 0, cmt: 0, tin: 0, khach: 0, don: 0, doanh_so: 0,\n      so_bao_cao: 0, do_day_du_tong: 0, don_ck: 0, flags: 0, days: [] };\n    const leaves = leaveDaysApproved(d, nv.ma_nv, from, to);\n    const start = nv.ngay_vao_lam ? (dateOf(nv.ngay_vao_lam) > from ? dateOf(nv.ngay_vao_lam) : from) : from;\n    for (const day of eachDay(start, to)) {\n      const row = d.ccByKey[day + '_' + nv.ma_nv];\n      const bc = d.bcByKey[day + '_' + nv.ma_nv];\n      const hol = d.holidays.has(day);\n      const rec = { day, hol, row, bc, calc: null, kind: '' };\n      if (row && (row.gio_vao || row.gio_ra)) {\n        const c = calcRow(row, d); rec.calc = c; rec.kind = 'lam';\n        s.so_ca++; s.cong += c.cong; if (!c.phut_muon && row.gio_vao) s.ca_dung_gio++;\n        if (c.phut_muon) { s.so_lan_muon++; s.phut_muon += c.phut_muon; }\n        if (hol) s.phut_le += c.phut_lam || (c.cong * d.cfg.GIO_CONG_CHUAN * 60);\n        else s.phut_ot_thuong += c.phut_ot;\n        if (c.flags.some(f => ['quên kết ca', 'thiếu check-in', 'nghi chấm hộ', 'OT cao', 'dưới 4h'].includes(f))) s.flags++;\n      } else if (leaves[day]) { rec.kind = leaves[day]; if (leaves[day] === 'phep') s.phep++; else s.khong_luong++; }\n      else if (hol) { rec.kind = 'le'; s.ngay_le_nghi++; }\n      else { rec.kind = 'nghi'; s.nghi++; }\n      if (bc) {\n        s.so_bao_cao++; s.cmt += num(bc.cmt_rep); s.tin += num(bc.tin_rep); s.khach += num(bc.khach_tu_van);\n        s.don += num(bc.don_chot); s.doanh_so += num(bc.doanh_so); if (num(bc.khach_tu_van)) s.don_ck += num(bc.don_chot);\n        const empty = String(bc.muc_trong || '').split(',').filter(Boolean).length;\n        s.do_day_du_tong += (5 - empty) / 5;\n      }\n      s.days.push(rec);\n    }\n    s.ty_le_chot = s.khach ? s.don_ck / s.khach : null;\n    s.xu_ly = s.cmt + s.tin;\n    return s;\n  }\n\n  // ---------- Lương tháng ----------\n  function payroll(d, nv, ym, asOf) {\n    const cfg = d.cfg;\n    const from = ym + '-01', end = `${ym}-${pad(daysInMonth(ym))}`;\n    const to = asOf && asOf < end ? asOf : end;\n    const st = personStats(d, nv, from, to);\n    const congChuan = daysInMonth(ym) - cfg.NGAY_NGHI_TUAN;\n    const luong = num(nv.luong_cung);\n    const donGia = luong / congChuan / cfg.GIO_CONG_CHUAN;\n    const congTinh = st.cong + st.phep + st.ngay_le_nghi; // ngày lễ không đi làm vẫn hưởng lương\n    const nghiVuot = Math.max(0, st.nghi - cfg.NGAY_NGHI_TUAN);\n    const congLuong = Math.min(congTinh, congChuan);\n    const congThem = to === end ? Math.max(0, congTinh - congChuan) : 0; // chỉ tính khi đủ tháng\n    const gioOtThuong = st.phut_ot_thuong / 60, gioLe = st.phut_le / 60, gioNgayNghi = congThem * cfg.GIO_CONG_CHUAN;\n    const luongTheoCong = luong / congChuan * congLuong;\n    const otThuong = gioOtThuong * donGia * cfg.HE_SO_OT_THUONG;\n    const otNghi = gioNgayNghi * donGia * cfg.HE_SO_OT_NGAY_NGHI;\n    const otLe = gioLe * donGia * cfg.HE_SO_OT_LE;\n    const m = +ym.slice(5, 7);\n    const l13Months = String(cfg.LUONG13_THANG).split(',').map(x => +x.trim());\n    const luong13 = l13Months.includes(m) ? luong / 4 : 0;\n    const prevM = m === 1 ? 12 : m - 1;\n    const quy13 = luong13 ? `Q${Math.ceil(prevM / 3)}/${m === 1 ? +ym.slice(0, 4) - 1 : ym.slice(0, 4)}` : '';\n    const r = x => Math.round(x);\n    return { ky: ym, ma_nv: nv.ma_nv, ho_ten: nv.ho_ten, cong_chuan: congChuan, cong: +st.cong.toFixed(1), phep_nam: st.phep, ngay_le: st.ngay_le_nghi,\n      ngay_nghi_tuan: Math.min(st.nghi, cfg.NGAY_NGHI_TUAN), khong_phep: nghiVuot, khong_luong: st.khong_luong,\n      cong_tinh_luong: +congLuong.toFixed(1), cong_them: +congThem.toFixed(1),\n      luong_cung: luong, don_gia_gio: r(donGia), luong_theo_cong: r(luongTheoCong),\n      gio_ot_thuong: +gioOtThuong.toFixed(2), tien_ot_thuong: r(otThuong), gio_ot_ngay_nghi: +gioNgayNghi.toFixed(2), tien_ot_ngay_nghi: r(otNghi),\n      gio_ot_le: +gioLe.toFixed(2), tien_ot_le: r(otLe), luong_13: r(luong13), quy_13: quy13,\n      thuc_linh: r(luongTheoCong) + r(otThuong) + r(otNghi) + r(otLe) + r(luong13), stats: st, tam_tinh: to !== end };\n  }\n\n  // ---------- Xếp loại ----------\n  function scoreTeam(d, from, to) {\n    const cfg = d.cfg;\n    const list = sales(d).map(nv => personStats(d, nv, from, to));\n    const days = eachDay(from, to).length;\n    const expected = Math.max(1, days - cfg.NGAY_NGHI_TUAN * days / 30);\n    const maxXL = Math.max(1, ...list.map(s => s.so_ca ? s.xu_ly / s.so_ca : 0));\n    const maxDon = Math.max(1, ...list.map(s => s.so_ca ? s.don / s.so_ca : 0));\n    list.forEach(s => {\n      const nangSuat = s.so_ca ? (s.xu_ly / s.so_ca) / maxXL : 0;\n      const ketQua = s.so_ca ? (s.don / s.so_ca) / maxDon : 0;\n      const khongPhep = Math.max(0, s.nghi - cfg.NGAY_NGHI_TUAN * days / 30);\n      const chuyenCan = Math.min(1, (s.cong + s.phep + s.ngay_le_nghi) / expected);\n      const dungGio = s.so_ca ? s.ca_dung_gio / s.so_ca : 0;\n      const baoCao = s.so_ca ? Math.min(1, s.do_day_du_tong / s.so_ca) : 0;\n      s.diem_tp = { nang_suat: nangSuat * cfg.TS_NANG_SUAT, ket_qua: ketQua * cfg.TS_KET_QUA,\n        chuyen_can: Math.max(0, chuyenCan * cfg.TS_CHUYEN_CAN - Math.floor(khongPhep) * cfg.TRU_DIEM_KHONG_PHEP),\n        dung_gio: dungGio * cfg.TS_DUNG_GIO, bao_cao: baoCao * cfg.TS_BAO_CAO };\n      s.diem = Math.round(Object.values(s.diem_tp).reduce((a, b) => a + b, 0));\n      s.xep_loai = s.diem >= cfg.XL_A ? 'A' : s.diem >= cfg.XL_B ? 'B' : s.diem >= cfg.XL_C ? 'C' : 'D';\n      s.ty_le_dung_gio = dungGio; s.ty_le_bao_cao = baoCao;\n    });\n    return list.sort((a, b) => b.diem - a.diem);\n  }\n\n  // ---------- Thị trường ----------\n  function market(d, from, to) {\n    const prod = {}, reason = {}, ideas = [], questions = {};\n    const add = (map, raw, who) => {\n      const k = norm(raw).replace(/^[-•*+\\d.)\\s]+/, '').trim(); if (!k || k.length < 2) return;\n      if (!map[k]) map[k] = { label: raw.replace(/^[-•*+\\s]+/, '').trim(), n: 0, who: new Set() };\n      map[k].n++; map[k].who.add(who);\n    };\n    d.bc.forEach(b => {\n      const day = dateOf(b.ngay); if (day < from || day > to) return;\n      const who = shortName(d.nv.find(n => n.ma_nv === b.ma_nv));\n      String(b.san_pham_quan_tam || '').split(/[\\/,;\\n]+/).forEach(x => add(prod, x, who));\n      String(b.ly_do_chua_chot || '').split(/[;\\n]+/).forEach(x => add(reason, x, who));\n      String(b.cau_hoi_khach || '').split(/[;\\n]+/).forEach(x => add(questions, x, who));\n      String(b.de_xuat || '').split(/[;\\n]+/).map(x => x.trim()).filter(Boolean).forEach(x => ideas.push({ who, day, text: x }));\n    });\n    const top = (map, k) => Object.values(map).sort((a, b) => b.n - a.n).slice(0, k).map(x => ({ label: x.label, n: x.n, who: [...x.who] }));\n    return { products: top(prod, 10), reasons: top(reason, 8), questions: top(questions, 8), ideas: ideas.slice(-10) };\n  }\n\n  // ---------- Văn bản trả lời ----------\n  function splitText(t, max = 1900) {\n    if (t.length <= max) return [t];\n    const parts = []; let cur = '';\n    t.split('\\n').forEach(line => { if ((cur + '\\n' + line).length > max) { parts.push(cur); cur = line; } else cur = cur ? cur + '\\n' + line : line; });\n    if (cur) parts.push(cur);\n    return parts.map((p, i) => `(${i + 1}/${parts.length})\\n` + p);\n  }\n  function todayText(d, nowMs) {\n    const L = local(nowMs), today = L.date;\n    const lines = [`📍 HÔM NAY ${vnDate(today)} – ${L.hm}`];\n    const rows = d.cc.filter(r => dateOf(r.ngay) === today);\n    let don = 0, xl = 0;\n    d.ca.forEach(ca => {\n      const inCa = rows.filter(r => r.ma_ca === ca.ma_ca);\n      if (!inCa.length && hmToMin(ca.gio_bat_dau) > L.min) return;\n      const parts = inCa.map(r => {\n        const nv = d.nv.find(n => n.ma_nv === r.ma_nv); const c = calcRow(r, d);\n        let t = shortName(nv) + (c.phut_muon ? ` ⚠️muộn ${c.phut_muon}'` : ' ✅');\n        if (r.gio_ra) t += ' (đã kết)'; else if (c.trang_thai === 'Quên kết ca') t += ' (quên kết ca)';\n        return t;\n      });\n      const need = num(ca.so_nguoi_toi_thieu || 0);\n      lines.push(`Ca ${shiftLabel(ca)}: ${parts.join(', ') || '— chưa có ai'}${need && inCa.length < need ? ` ❗thiếu ${need - inCa.length}` : ''}`);\n    });\n    const worked = new Set(rows.map(r => r.ma_nv));\n    const leave = sales(d).filter(nv => leaveDaysApproved(d, nv.ma_nv, today, today)[today]).map(shortName);\n    const notYet = sales(d).filter(nv => !worked.has(nv.ma_nv) && !leave.includes(shortName(nv))).map(nv => {\n      const ca = d.ca.find(c => c.ma_ca === nv.ca_mac_dinh);\n      return shortName(nv) + (ca ? ` (ca ${shiftLabel(ca)})` : '');\n    });\n    if (leave.length) lines.push('Phép năm: ' + leave.join(', '));\n    if (notYet.length) lines.push('Chưa vào ca / nghỉ tuần: ' + notYet.join(', '));\n    d.bc.filter(b => dateOf(b.ngay) === today).forEach(b => { don += num(b.don_chot); xl += num(b.cmt_rep) + num(b.tin_rep); });\n    lines.push(`Đơn đã báo cáo: ${don} · Cmt+tin: ${money(xl)}`);\n    const pend = d.don.filter(x => norm(x.trang_thai) === 'cho duyet').length;\n    if (pend) lines.push(`📝 ${pend} đơn phép năm chờ duyệt`);\n    return lines.join('\\n');\n  }\n  function dayText(d, day) {\n    const rows = d.cc.filter(r => dateOf(r.ngay) === day);\n    const lines = [`🗓 TỔNG KẾT NGÀY ${vnDate(day)}`];\n    let don = 0, cmt = 0, tin = 0, khach = 0;\n    const muon = [], thieuBC = [], co = [];\n    rows.forEach(r => {\n      const nv = d.nv.find(n => n.ma_nv === r.ma_nv); const c = calcRow(r, d); const bc = d.bcByKey[day + '_' + r.ma_nv];\n      if (c.phut_muon) muon.push(`${shortName(nv)} ${c.phut_muon}'`);\n      if (!bc) thieuBC.push(shortName(nv));\n      c.flags.filter(f => ['quên kết ca', 'thiếu check-in', 'nghi chấm hộ', 'OT cao'].includes(f)).forEach(f => co.push(`${shortName(nv)}: ${f}`));\n    });\n    d.bc.filter(b => dateOf(b.ngay) === day).forEach(b => { don += num(b.don_chot); cmt += num(b.cmt_rep); tin += num(b.tin_rep); khach += num(b.khach_tu_van); });\n    lines.push(`Đi làm: ${new Set(rows.map(r => r.ma_nv)).size}/${sales(d).length} người`);\n    lines.push(`Đơn chốt: ${don} · Cmt: ${money(cmt)} · Tin: ${money(tin)}${khach ? ` · Tỷ lệ chốt: ${Math.round(don / khach * 100)}%` : ''}`);\n    const per = sales(d).map(nv => { const b = d.bcByKey[day + '_' + nv.ma_nv]; return b ? `${shortName(nv)} ${num(b.don_chot)}` : null; }).filter(Boolean);\n    if (per.length) lines.push('Đơn theo người: ' + per.join(' · '));\n    if (muon.length) lines.push('⚠️ Muộn: ' + muon.join(', '));\n    if (thieuBC.length) lines.push('📋 Thiếu báo cáo: ' + thieuBC.join(', '));\n    if (co.length) lines.push('🚩 ' + co.join('; '));\n    const mk = market(d, day, day);\n    if (mk.products.length) lines.push('🌱 Được hỏi nhiều: ' + mk.products.slice(0, 5).map(p => p.label).join(', '));\n    return lines.join('\\n');\n  }\n  function periodText(d, from, to, label) {\n    const list = scoreTeam(d, from, to);\n    const lines = [`🏆 XẾP HẠNG ${label.toUpperCase()} (${vnDate(from)}–${vnDate(to)})`];\n    list.forEach((s, i) => lines.push(`${i + 1}. ${s.ten} – ${s.xep_loai} (${s.diem}đ) · ${s.don} đơn · ${s.cong} công · muộn ${s.so_lan_muon} · nghỉ ${s.nghi}`));\n    const don = list.reduce((a, s) => a + s.don, 0), xl = list.reduce((a, s) => a + s.xu_ly, 0);\n    lines.push(`Tổng: ${don} đơn · ${money(xl)} cmt+tin`);\n    return lines.join('\\n');\n  }\n  function personText(d, nv, from, to, label) {\n    const list = scoreTeam(d, from, to);\n    const s = list.find(x => x.ma_nv === nv.ma_nv) || personStats(d, nv, from, to);\n    const ym = to.slice(0, 7); const p = payroll(d, nv, ym, to);\n    const yr = to.slice(0, 4); const used = annualLeaveUsed(d, nv.ma_nv, yr);\n    return [`👤 ${nv.ho_ten} – ${label}`,\n      s.xep_loai ? `Xếp loại: ${s.xep_loai} (${s.diem}đ)` : '',\n      `Công: ${s.cong} · Ca: ${s.so_ca} · Đúng giờ: ${s.ca_dung_gio}/${s.so_ca}`,\n      `Nghỉ tuần: ${s.nghi} · Phép năm đã dùng ${yr}: ${used}/${annualQuota(d, nv)}`,\n      `Đơn chốt: ${s.don} · Cmt+tin: ${money(s.xu_ly)}${s.ty_le_chot != null ? ` · Tỷ lệ chốt ${Math.round(s.ty_le_chot * 100)}%` : ''}`,\n      `Báo cáo: ${s.so_bao_cao}/${s.so_ca} ca`,\n      `OT ngày thường: ${p.gio_ot_thuong}h${p.gio_ot_le ? ` · OT lễ: ${p.gio_ot_le}h` : ''}`,\n      `Lương ${p.tam_tinh ? 'tạm tính' : ''} T${ym.slice(5)}: ${money(p.thuc_linh)}đ`].filter(Boolean).join('\\n');\n  }\n  function marketText(d, from, to, label) {\n    const mk = market(d, from, to);\n    const lines = [`🌱 THỊ TRƯỜNG ${label.toUpperCase()}`];\n    if (mk.products.length) { lines.push('Sản phẩm được hỏi nhiều:'); mk.products.slice(0, 8).forEach((p, i) => lines.push(`${i + 1}. ${p.label} (${p.n} lần)`)); }\n    if (mk.reasons.length) { lines.push('Lý do khách chưa chốt:'); mk.reasons.slice(0, 5).forEach(p => lines.push(`• ${p.label} (${p.n})`)); }\n    if (mk.questions.length) { lines.push('Khách hay hỏi:'); mk.questions.slice(0, 4).forEach(p => lines.push(`• ${p.label} (${p.n})`)); }\n    if (mk.ideas.length) { lines.push('Góp ý mới:'); mk.ideas.slice(-4).forEach(x => lines.push(`• ${x.who}: ${x.text}`)); }\n    if (lines.length === 1) lines.push('Chưa có dữ liệu báo cáo.');\n    return lines.join('\\n');\n  }\n  function pendingText(d) {\n    const list = d.don.filter(x => norm(x.trang_thai) === 'cho duyet');\n    if (!list.length) return '✅ Không có đơn phép năm nào chờ duyệt.';\n    return ['📝 ĐƠN CHỜ DUYỆT'].concat(list.map(x => `#${x.ma_don} ${x.ho_ten}: ${vnDate(dateOf(x.tu_ngay))}${x.den_ngay && dateOf(x.den_ngay) !== dateOf(x.tu_ngay) ? '–' + vnDate(dateOf(x.den_ngay)) : ''} (${x.so_ngay} ngày) – ${x.ly_do || ''}`))\n      .concat(['→ \"duyệt [số]\", \"duyệt hết\" hoặc \"từ chối [số] lý do\"']).join('\\n');\n  }\n  function leaveRequestText(d, don) {\n    const nv = d.nv.find(n => n.ma_nv === don.ma_nv);\n    const yr = dateOf(don.tu_ngay).slice(0, 4);\n    const used = annualLeaveUsed(d, don.ma_nv, yr, don.ma_don);\n    const quota = annualQuota(d, nv);\n    const after = used + num(don.so_ngay);\n    const ca = d.ca.find(c => c.ma_ca === nv.ca_mac_dinh);\n    let coverage = '';\n    if (ca) {\n      const same = sales(d).filter(n => n.ca_mac_dinh === ca.ma_ca);\n      const off = same.filter(n => n.ma_nv !== nv.ma_nv && Object.keys(leaveDaysApproved(d, n.ma_nv, dateOf(don.tu_ngay), dateOf(don.den_ngay))).length);\n      coverage = `Ca ${shiftLabel(ca)} hôm đó: còn ${same.length - 1 - off.length}/${same.length} người`;\n    }\n    return [`📝 ĐƠN PHÉP NĂM #${don.ma_don} – ${don.ho_ten}`,\n      `Ngày: ${vnDate(dateOf(don.tu_ngay))}${dateOf(don.den_ngay) !== dateOf(don.tu_ngay) ? '–' + vnDate(dateOf(don.den_ngay)) : ''} (${don.so_ngay} ngày)${don.gap ? ' ⚡gấp' : ''}`,\n      `Lý do: ${don.ly_do || '(không ghi)'}`,\n      `Phép năm ${yr}: đã dùng ${used}/${quota} → sau đơn này ${after}/${quota} ${after > quota ? '❗vượt ' + (after - quota) + ' ngày (tính không lương)' : '✅'}`,\n      coverage,\n      `→ Trả lời: \"duyệt ${don.ma_don}\" hoặc \"từ chối ${don.ma_don} + lý do\"`].filter(Boolean).join('\\n');\n  }\n  function payrollMsg(rows, ky) {\n    const lines = [`💰 LƯƠNG THÁNG ${ky.slice(5)}/${ky.slice(0, 4)} – chờ duyệt`];\n    let tong = 0;\n    rows.forEach(r => { tong += num(r.thuc_linh); lines.push(`${String(r.ho_ten).split(' ').pop()}: ${r.cong}/${r.cong_chuan} công · OT ${num(r.gio_ot_thuong) + num(r.gio_ot_le) + num(r.gio_ot_ngay_nghi)}h${num(r.luong_13) ? ' · L13 ' + money(r.luong_13) : ''} · ${r.xep_loai || ''} → ${money(r.thuc_linh)}`); });\n    lines.push(`Tổng quỹ lương: ${money(tong)}đ`);\n    lines.push('→ Trả lời \"duyệt lương\" hoặc \"sửa lương: ghi chú\"');\n    return lines.join('\\n');\n  }\n  const HELP_SALE = ['🌸 Lệnh của Sen (nhớ @Sen ở đầu tin):',\n    '• Tên - ca - bắt đầu  (vd: Lan - 14-22 - bắt đầu)',\n    '• Tên - ca - kết ca',\n    '• Dán \"📊 BÁO CÁO CUỐI CA…\" sau khi kết ca',\n    '• Tên - phép năm - 20/12-21/12 - lý do',\n    '• huỷ đơn [số]',\n    '• của tôi (tháng này) / của tôi tuần này'].join('\\n');\n  const HELP_BOSS = HELP_SALE + '\\n\\nDành cho sếp/quản lý:\\n• hôm nay · hôm qua · ngày 10/12\\n• tuần này · tuần trước · tháng này · tháng trước\\n• [tên] tháng này\\n• thị trường · thị trường tháng\\n• đơn chờ · duyệt [số] · duyệt hết · từ chối [số] lý do\\n• duyệt lương · sửa lương: ghi chú';\n\n  // ================= XỬ LÝ 1 TIN NHẮN =================\n  // ev = {zalo_id, ten_zalo, chat_id, chat_type, text, ms, message_id}\n  function handleMessage(d, ev) {\n    const acts = [];\n    const L = local(ev.ms), today = L.date, nowStr = L.str;\n    const isGroup = norm(ev.chat_type) !== 'private' && norm(ev.chat_type) !== 'user' && String(ev.chat_id) !== String(ev.zalo_id);\n    // Bỏ phần @tên bot (Zalo chèn \"@Tên Bot\" vào đầu tin khi nhắc bot trong nhóm)\n    const stripBot = t => { t = String(t || '');\n      String(d.cfg.TEN_BOT_ZALO || '').split(',').map(x => x.trim()).filter(Boolean)\n        .forEach(nm => { t = t.replace(new RegExp('@\\\\s*' + nm.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'ig'), ' '); });\n      return t.trim(); };\n    let cmd = parseCommand(stripBot(ev.text), today);\n    if (cmd.type === 'unknown' && /^\\s*@/.test(String(ev.text))) {\n      for (let k = 1; k <= 4 && cmd.type === 'unknown'; k++) {\n        const cand = String(ev.text).replace(new RegExp('^\\\\s*@(?:\\\\S+[ \\\\t]+){' + k + '}'), '');\n        if (cand !== String(ev.text)) cmd = parseCommand(cand, today);\n      }\n    }\n    const nv = d.nv.find(n => String(n.zalo_id) === String(ev.zalo_id) && norm(n.trang_thai || '') !== 'nghi viec');\n    const send = (chat, text) => splitText(text).forEach(t => acts.push({ _op: 'send', chat_id: String(chat), text: t }));\n    const reply = text => send(ev.chat_id, text);\n    const group = text => send(d.cfg.GROUP_CHAT_ID || ev.chat_id, text);\n    const dmBoss = text => { const ids = d.cfg.BOSS_CHAT_ID ? [d.cfg.BOSS_CHAT_ID] : bossList(d).map(b => b.zalo_id); ids.forEach(id => send(id, text)); };\n    const dm = (zid, text) => send(zid, text);\n    const log = (kq) => acts.push({ _op: 'write', _sheet: 'LOG_ZALO', thoi_gian: nowStr, zalo_id: ev.zalo_id, ten_zalo: ev.ten_zalo, chat_id: ev.chat_id,\n      loai_chat: isGroup ? 'Nhóm' : 'Riêng', loai_lenh: cmd.type, noi_dung: String(ev.text).slice(0, 1500), ket_qua: kq, message_id: ev.message_id || '' });\n    const writeCC = row => acts.push(Object.assign({ _op: 'write', _sheet: 'CHAM_CONG' }, row));\n    const done = (kq) => { log(kq); return acts; };\n\n    if (cmd.type === 'unknown') { log('bỏ qua'); return acts; }\n    if (cmd.type === 'id') { reply(`Zalo ID của bạn: ${ev.zalo_id}\\nChat ID: ${ev.chat_id}`); return done('id'); }\n    if (!nv) { reply(`🌸 Sen chưa có bạn ${ev.ten_zalo || ''} trong danh sách nhân viên.\\nZalo ID: ${ev.zalo_id}\\nNhờ quản lý thêm vào bảng NHAN_VIEN nhé.`); return done('người lạ'); }\n    const me = shortName(nv);\n    const nameFlag = (typed) => { const t = norm(typed); if (!t) return false; return !(norm(nv.ho_ten).includes(t) || t.includes(norm(shortName(nv))) || norm(nv.ten_goi || '').includes(t)); };\n    const key = today + '_' + nv.ma_nv;\n    const cur = d.ccByKey[key];\n    const mgr = isManager(nv), boss = isBoss(nv);\n\n    switch (cmd.type) {\n      case 'help': reply(mgr ? HELP_BOSS : HELP_SALE); return done('help');\n      case 'in': {\n        const ca = matchShift(cmd.caText, d);\n        if (!ca) { reply(`❓ ${me} ơi, Sen chưa hiểu ca \"${cmd.caText}\". Các ca: ${d.ca.map(shiftLabel).join(', ')}.\\nVí dụ: ${me} - 14-22 - bắt đầu`); return done('sai ca'); }\n        if (cur && cur.gio_vao) { reply(`ℹ️ ${me} đã vào ca ${shiftLabel(d.ca.find(c => c.ma_ca === cur.ma_ca))} lúc ${hmOf(cur.gio_vao)} rồi nhé.`); return done('trùng'); }\n        const row = { key, ngay: today, ma_nv: nv.ma_nv, ho_ten: nv.ho_ten, ma_ca: ca.ma_ca, doi_ca: ca.ma_ca !== nv.ca_mac_dinh ? 'x' : '',\n          gio_vao: nowStr, gio_ra: '', co: nameFlag(cmd.name) ? 'nghi chấm hộ' : '', ghi_chu: '', sua_tay: '' };\n        const c = calcRow(row, d);\n        Object.assign(row, { phut_muon: c.phut_muon, trang_thai: 'Đang làm', phut_lam: '', phut_ot: '', cong: '' });\n        writeCC(row);\n        d.ccByKey[key] = row; d.cc.push(row);\n        const leaveToday = leaveDaysApproved(d, nv.ma_nv, today, today)[today];\n        reply(`${c.phut_muon ? '⚠️' : '✅'} ${me} vào ca ${shiftLabel(ca)}${row.doi_ca ? ' (đổi ca)' : ''} lúc ${L.hm}${c.phut_muon ? ` – muộn ${c.phut_muon} phút` : ' – đúng giờ'}${row.co ? '\\n🚩 Tên trong tin khác tên đăng ký, Sen đã ghi chú để quản lý xem.' : ''}${leaveToday ? '\\nℹ️ Hôm nay bạn có đơn phép năm đã duyệt – Sen vẫn tính đi làm.' : ''}`);\n        return done('check-in');\n      }\n      case 'out': {\n        let row = cur;\n        if (!row || !row.gio_vao) {\n          const ca = matchShift(cmd.caText, d) || d.ca.find(c => c.ma_ca === nv.ca_mac_dinh);\n          row = Object.assign({}, cur || {}, { key, ngay: today, ma_nv: nv.ma_nv, ho_ten: nv.ho_ten, ma_ca: ca ? ca.ma_ca : '', gio_vao: '', gio_ra: nowStr, co: 'thiếu check-in', sua_tay: '' });\n          writeCC(Object.assign(row, { trang_thai: 'Thiếu check-in' }));\n          reply(`⚠️ ${me}: Sen không thấy tin \"bắt đầu\" hôm nay. Đã ghi giờ kết ca ${L.hm} và gắn cờ để quản lý kiểm tra.`);\n          return done('check-out thiếu check-in');\n        }\n        if (row.gio_ra) { reply(`ℹ️ ${me} đã kết ca lúc ${hmOf(row.gio_ra)} rồi nhé.`); return done('trùng'); }\n        row = Object.assign({}, row, { gio_ra: nowStr });\n        if (nameFlag(cmd.name) && !String(row.co).includes('nghi chấm hộ')) row.co = [row.co, 'nghi chấm hộ'].filter(Boolean).join(',');\n        const c = calcRow(row, d);\n        Object.assign(row, { phut_lam: c.phut_lam, phut_muon: c.phut_muon, phut_ve_som: c.phut_ve_som, phut_ot: c.phut_ot, cong: c.cong, trang_thai: c.trang_thai });\n        writeCC(row); d.ccByKey[key] = row;\n        const hasBC = !!d.bcByKey[key];\n        reply(`🔚 ${me} kết ca lúc ${L.hm} · làm ${fmtH(c.phut_lam)} → ${c.cong} công${c.phut_ot ? ` · OT ${fmtH(c.phut_ot)}` : ''}${c.cong < 1 ? `\\n⚠️ Chưa đủ ${d.cfg.GIO_CONG_CHUAN} tiếng` : ''}${hasBC ? '\\n📋 Đã có báo cáo cuối ca. Cảm ơn bạn!' : '\\n⏳ Sen chờ báo cáo cuối ca nhé.'}`);\n        return done('check-out');\n      }\n      case 'report': {\n        const p = parseReport(cmd.text);\n        const shiftRow = cur || {};\n        const row = Object.assign({ _op: 'write', _sheet: 'BAO_CAO', key, ngay: today, ma_nv: nv.ma_nv, ho_ten: nv.ho_ten, ma_ca: shiftRow.ma_ca || nv.ca_mac_dinh,\n          thoi_gian_gui: nowStr }, p, { noi_dung_goc: String(cmd.text).slice(0, 3000) });\n        delete row.do_day_du;\n        acts.push(row); d.bcByKey[key] = row;\n        if (!cur || !cur.gio_vao) writeCC(Object.assign({}, cur || { key, ngay: today, ma_nv: nv.ma_nv, ho_ten: nv.ho_ten, ma_ca: nv.ca_mac_dinh, gio_vao: '', gio_ra: '' }, { co: [cur && cur.co, 'thiếu check-in'].filter(Boolean).join(',') }));\n        const empty = p.muc_trong ? p.muc_trong.split(',') : [];\n        reply(`📋 Đã nhận báo cáo của ${me}: ${p.don_chot} đơn · ${money(p.cmt_rep + p.tin_rep)} cmt+tin${p.khach_tu_van ? ` · chốt ${Math.round(p.don_chot / p.khach_tu_van * 100)}%` : ''}${empty.length ? `\\n⚠️ Còn trống mục ${empty.join(', ')} – bổ sung giúp Sen nhé (gửi lại cả báo cáo).` : '\\n✅ Đầy đủ 5 mục.'}${cur && cur.gio_vao && !cur.gio_ra ? '\\n⏳ Nhớ gửi \"kết ca\" khi về nhé.' : ''}`);\n        return done('báo cáo');\n      }\n      case 'leave': {\n        if (!cmd.range) { reply(`❓ ${me} ơi, ghi ngày giúp Sen nhé. Ví dụ: ${me} - phép năm - 20/12-21/12 - về quê`); return done('sai ngày'); }\n        const days = eachDay(cmd.range.from, cmd.range.to).length;\n        if (days > 30) { reply('❓ Khoảng ngày quá dài, kiểm tra lại giúp Sen.'); return done('sai ngày'); }\n        const id = Math.max(0, ...d.don.map(x => num(x.ma_don))) + 1;\n        const yr = cmd.range.from.slice(0, 4);\n        const remain = Math.max(0, annualQuota(d, nv) - annualLeaveUsed(d, nv.ma_nv, yr));\n        const don = { _op: 'write', _sheet: 'DON_PHEP', ma_don: id, ngay_tao: nowStr, ma_nv: nv.ma_nv, ho_ten: nv.ho_ten, tu_ngay: cmd.range.from, den_ngay: cmd.range.to,\n          so_ngay: days, ly_do: cmd.reason || '', trang_thai: 'Chờ duyệt', nguoi_duyet: '', thoi_gian_duyet: '', ghi_chu_duyet: '', so_ngay_co_luong: '',\n          gap: cmd.range.from <= addDays(today, 1) ? 'x' : '', da_nhac: '' };\n        acts.push(don); d.don.push(don);\n        reply(`📝 Đã nhận đơn phép năm #${id} của ${me} (${vnDate(cmd.range.from)}${days > 1 ? '–' + vnDate(cmd.range.to) : ''}, ${days} ngày). Đang chờ sếp duyệt.${days > remain ? `\\n⚠️ Quỹ phép năm còn ${remain} ngày – phần vượt sẽ tính không lương nếu được duyệt.` : ''}`);\n        dmBoss(leaveRequestText(d, don));\n        return done('đơn phép');\n      }\n      case 'cancel': {\n        const don = d.don.find(x => String(x.ma_don) === cmd.id);\n        if (!don || (don.ma_nv !== nv.ma_nv && !mgr)) { reply(`❓ Không tìm thấy đơn #${cmd.id} của ${me}.`); return done('huỷ lỗi'); }\n        if (dateOf(don.tu_ngay) <= today && !mgr) { reply(`⚠️ Đơn #${cmd.id} đã tới ngày nghỉ, nhờ quản lý huỷ giúp.`); return done('huỷ lỗi'); }\n        acts.push(Object.assign({ _op: 'write', _sheet: 'DON_PHEP' }, don, { trang_thai: 'Đã huỷ', ghi_chu_duyet: `huỷ bởi ${me} ${nowStr}` }));\n        reply(`🗑 Đã huỷ đơn phép năm #${cmd.id}.`);\n        if (norm(don.trang_thai) === 'cho duyet') dmBoss(`ℹ️ ${don.ho_ten} đã huỷ đơn #${cmd.id}.`);\n        return done('huỷ đơn');\n      }\n      case 'approve': case 'reject': case 'approve_all': {\n        if (!boss && !(mgr && String(d.cfg.QUAN_LY_DUOC_DUYET || '') === 'x')) { reply('⛔ Chỉ sếp mới duyệt được đơn.'); return done('không quyền'); }\n        const list = cmd.type === 'approve_all' ? d.don.filter(x => norm(x.trang_thai) === 'cho duyet') : d.don.filter(x => String(x.ma_don) === cmd.id);\n        if (!list.length) { reply(cmd.type === 'approve_all' ? '✅ Không còn đơn chờ duyệt.' : `❓ Không thấy đơn #${cmd.id}.`); return done('không có đơn'); }\n        const res = [];\n        list.forEach(don => {\n          if (norm(don.trang_thai) !== 'cho duyet') { res.push(`#${don.ma_don} đang ở trạng thái \"${don.trang_thai}\"`); return; }\n          const ok = cmd.type !== 'reject';\n          const staff = d.nv.find(n => n.ma_nv === don.ma_nv);\n          const remain = Math.max(0, annualQuota(d, staff) - annualLeaveUsed(d, don.ma_nv, dateOf(don.tu_ngay).slice(0, 4), don.ma_don));\n          const upd = Object.assign({ _op: 'write', _sheet: 'DON_PHEP' }, don, { trang_thai: ok ? 'Đã duyệt' : 'Từ chối', nguoi_duyet: nv.ho_ten, thoi_gian_duyet: nowStr,\n            ghi_chu_duyet: cmd.note || '', so_ngay_co_luong: ok ? Math.min(num(don.so_ngay), remain) : '' });\n          acts.push(upd); Object.assign(don, upd);\n          group(ok ? `✅ Đơn phép năm #${don.ma_don} của ${shortName(staff)} (${vnDate(dateOf(don.tu_ngay))}${num(don.so_ngay) > 1 ? '–' + vnDate(dateOf(don.den_ngay)) : ''}) đã được duyệt.${num(don.so_ngay) > remain ? ` ${num(don.so_ngay) - remain} ngày vượt quỹ tính không lương.` : ''}`\n            : `❌ Đơn phép năm #${don.ma_don} của ${shortName(staff)} không được duyệt${cmd.note ? ': ' + cmd.note : ''}.`);\n          res.push(`#${don.ma_don} ${ok ? 'đã duyệt' : 'đã từ chối'}`);\n        });\n        if (!isGroup || norm(ev.chat_id) !== norm(d.cfg.GROUP_CHAT_ID)) reply('👍 ' + res.join(' · '));\n        return done('duyệt đơn');\n      }\n      case 'payroll_ok': case 'payroll_fix': {\n        if (!boss) { reply('⛔ Chỉ sếp mới duyệt được lương.'); return done('không quyền'); }\n        const pend = d.luong.filter(r => norm(r.trang_thai) === 'cho duyet');\n        if (!pend.length) { reply('ℹ️ Hiện không có bảng lương nào chờ duyệt.'); return done('không có'); }\n        const ky = pend.map(r => r.ky).sort().pop();\n        pend.filter(r => r.ky === ky).forEach(r => acts.push(Object.assign({ _op: 'write', _sheet: 'BANG_LUONG' }, r,\n          cmd.type === 'payroll_ok' ? { trang_thai: 'Đã duyệt', nguoi_duyet: nv.ho_ten, thoi_gian_duyet: nowStr } : { trang_thai: 'Cần sửa', ghi_chu_sep: cmd.note })));\n        if (cmd.type === 'payroll_ok') reply(`✅ Đã duyệt lương tháng ${ky.slice(5)}/${ky.slice(0, 4)}. Bảng lương đã được khoá.`);\n        else reply('✍️ Sen đã chuyển ghi chú cho quản lý.');\n        activeStaff(d).filter(n => norm(n.vai_tro) === 'quan ly').forEach(q => dm(q.zalo_id, cmd.type === 'payroll_ok'\n          ? `✅ Sếp đã duyệt lương tháng ${ky.slice(5)}/${ky.slice(0, 4)}. Có thể in bảng lương.` : `✍️ Sếp yêu cầu sửa lương tháng ${ky.slice(5)}: ${cmd.note}`));\n        return done('duyệt lương');\n      }\n      case 'q_me': {\n        const r = periodRange(cmd.period, today);\n        const text = personText(d, nv, r.from, r.to, r.label);\n        if (isGroup) { dm(nv.zalo_id, text); reply(`📬 Sen đã gửi riêng cho ${me}. (Chưa nhận được thì nhắn riêng cho Sen 1 tin rồi hỏi lại nhé.)`); }\n        else reply(text);\n        return done('xem của tôi');\n      }\n    }\n    // ----- Báo cáo cho sếp/quản lý -----\n    if (!mgr) { reply('⛔ Lệnh này dành cho sếp/quản lý. Gõ \"@Sen giúp\" để xem lệnh của bạn.'); return done('không quyền'); }\n    let text = '', sensitive = false;\n    switch (cmd.type) {\n      case 'q_today': text = todayText(d, ev.ms); break;\n      case 'q_day': text = cmd.date ? dayText(d, cmd.date) : '❓ Ngày không hợp lệ'; break;\n      case 'q_period': { const r = periodRange(cmd.period, today); text = periodText(d, r.from, r.to, r.label); sensitive = true; break; }\n      case 'q_person': {\n        const t = norm(cmd.name);\n        const who = activeStaff(d).find(n => norm(shortName(n)) === t) || activeStaff(d).find(n => norm(n.ho_ten).includes(t));\n        if (!who) { text = `❓ Không tìm thấy nhân viên \"${cmd.name}\".`; break; }\n        const r = periodRange(cmd.period, today); text = personText(d, who, r.from, r.to, r.label); sensitive = true; break;\n      }\n      case 'q_market': { const r = periodRange(cmd.period, today); text = marketText(d, r.from, r.to, r.label); break; }\n      case 'q_pending': text = pendingText(d); break;\n      default: text = 'Sen chưa hiểu lệnh này. Gõ \"@Sen giúp\" nhé.';\n    }\n    if (sensitive && isGroup) { dm(nv.zalo_id, text); reply(`📬 Sen đã gửi riêng cho ${me}.`); }\n    else reply(text);\n    return done(cmd.type);\n  }\n\n  // ================= LỊCH TỰ ĐỘNG (chạy mỗi 15 phút) =================\n  function handleTick(d, nowMs, stepMin = 15) {\n    const acts = [];\n    const L = local(nowMs), today = L.date, nowStr = L.str;\n    const cfg = d.cfg;\n    const send = (chat, text) => { if (!chat) return; splitText(text).forEach(t => acts.push({ _op: 'send', chat_id: String(chat), text: t })); };\n    const group = text => send(cfg.GROUP_CHAT_ID, text);\n    const dmBoss = text => { const ids = cfg.BOSS_CHAT_ID ? [cfg.BOSS_CHAT_ID] : bossList(d).map(b => b.zalo_id); ids.forEach(id => send(id, text)); };\n    const inWin = target => target != null && L.min >= target && L.min < target + stepMin;\n    const addFlag = (row, f) => [row.co, f].filter(Boolean).join(',');\n\n    // 1. Nhắc đầu ca\n    d.ca.forEach(ca => {\n      if (!inWin(hmToMin(ca.gio_bat_dau) + cfg.NHAC_DAU_CA_SAU_PHUT)) return;\n      const rows = d.cc.filter(r => dateOf(r.ngay) === today && r.ma_ca === ca.ma_ca && r.gio_vao);\n      const names = rows.map(r => { const c = calcRow(r, d); return shortName(d.nv.find(n => n.ma_nv === r.ma_nv)) + (c.phut_muon ? ` (muộn ${c.phut_muon}')` : ''); });\n      const usual = sales(d).filter(n => n.ca_mac_dinh === ca.ma_ca && !d.ccByKey[today + '_' + n.ma_nv]).map(shortName);\n      const need = num(ca.so_nguoi_toi_thieu || 0);\n      group(`⏰ Ca ${shiftLabel(ca)} đã bắt đầu ${cfg.NHAC_DAU_CA_SAU_PHUT}'\\nĐang trong ca (${names.length}${need ? '/' + need : ''}): ${names.join(', ') || 'chưa có ai'}${usual.length ? `\\nChưa thấy: ${usual.join(', ')} (nghỉ tuần/đổi ca thì bỏ qua nhé)` : ''}${need && names.length < need ? '\\n❗Ca đang thiếu người' : ''}`);\n    });\n    // 2. Tự đóng ca quên kết ca\n    d.cc.filter(r => r.gio_vao && !r.gio_ra && norm(r.trang_thai) !== 'quen ket ca').forEach(r => {\n      const ca = d.ca.find(c => c.ma_ca === r.ma_ca); if (!ca) return;\n      const endMs = parseDT(dateOf(r.ngay) + ' ' + ca.gio_ket_thuc) + cfg.TU_DONG_DONG_SAU_GIO * 3600000;\n      if (nowMs >= endMs) {\n        acts.push(Object.assign({ _op: 'write', _sheet: 'CHAM_CONG' }, r, { trang_thai: 'Quên kết ca', cong: cfg.CONG_QUEN_KET_CA, phut_ot: 0, co: addFlag(r, 'quên kết ca') }));\n        r.trang_thai = 'Quên kết ca';\n        group(`🔔 ${shortName(d.nv.find(n => n.ma_nv === r.ma_nv))} chưa gửi \"kết ca\" ca ${shiftLabel(ca)} ngày ${vnDate(dateOf(r.ngay))}. Sen tạm tính ${cfg.CONG_QUEN_KET_CA} công, quản lý sẽ kiểm tra lại.`);\n      }\n    });\n    // 3. Nhắc báo cáo cuối ca\n    d.cc.filter(r => dateOf(r.ngay) === today && r.gio_ra && !String(r.co).includes('da_nhac_bc') && !d.bcByKey[r.key || today + '_' + r.ma_nv]).forEach(r => {\n      if (nowMs - parseDT(r.gio_ra) >= cfg.NHAC_BAO_CAO_SAU_PHUT * 60000) {\n        acts.push(Object.assign({ _op: 'write', _sheet: 'CHAM_CONG' }, r, { co: addFlag(r, 'da_nhac_bc') }));\n        group(`📋 ${shortName(d.nv.find(n => n.ma_nv === r.ma_nv))} ơi, Sen chưa nhận được báo cáo cuối ca hôm nay nhé.`);\n      }\n    });\n    // 4. Đơn phép chờ quá lâu\n    d.don.filter(x => norm(x.trang_thai) === 'cho duyet' && !x.da_nhac && nowMs - parseDT(x.ngay_tao) >= cfg.NHAC_DON_SAU_GIO * 3600000).forEach(x => {\n      acts.push(Object.assign({ _op: 'write', _sheet: 'DON_PHEP' }, x, { da_nhac: nowStr }));\n      dmBoss('⏳ Nhắc sếp: đơn này đã chờ hơn ' + cfg.NHAC_DON_SAU_GIO + ' tiếng\\n' + leaveRequestText(d, x));\n    });\n    // 5. Bảng lương chờ gửi sếp\n    const pend = d.luong.filter(r => norm(r.trang_thai) === 'cho duyet' && !r.da_gui_sep);\n    [...new Set(pend.map(r => r.ky))].forEach(ky => {\n      const rows = pend.filter(r => r.ky === ky);\n      dmBoss(payrollMsg(rows, ky));\n      rows.forEach(r => acts.push(Object.assign({ _op: 'write', _sheet: 'BANG_LUONG' }, r, { da_gui_sep: nowStr })));\n    });\n    // 6. Tổng kết ngày / tuần / tháng\n    if (inWin(hmToMin(cfg.GIO_TONG_KET_NGAY))) {\n      let t = dayText(d, today);\n      const p = d.don.filter(x => norm(x.trang_thai) === 'cho duyet').length; if (p) t += `\\n📝 ${p} đơn phép năm chờ duyệt – gõ \"đơn chờ\"`;\n      dmBoss(t);\n    }\n    if (L.dow === 1 && inWin(hmToMin(cfg.GIO_TONG_KET_TUAN))) { const r = periodRange('lastweek', today); dmBoss(periodText(d, r.from, r.to, r.label) + '\\n\\n' + marketText(d, r.from, r.to, r.label)); }\n    if (today.endsWith('-01') && inWin(hmToMin(cfg.GIO_TONG_KET_THANG))) { const r = periodRange('lastmonth', today); dmBoss(periodText(d, r.from, r.to, r.label)); }\n    return acts;\n  }\n\n  return { norm, num, money, local, parseDT, dateOf, hmOf, addDays, eachDay, daysInMonth, vnDate, fmtH, monthStart, weekStart,\n    DEFAULT_CFG, cfgFrom, prep, sales, activeStaff, shortName, matchShift, shiftLabel, calcRow, parseReport, parseCommand, periodRange,\n    leaveDaysApproved, annualLeaveUsed, annualQuota, personStats, payroll, scoreTeam, market,\n    todayText, dayText, periodText, personText, marketText, pendingText, leaveRequestText, payrollMsg, handleMessage, handleTick, splitText };\n})();\n\nconst HEADERS = {\"NHAN_VIEN\":[\"ma_nv\",\"ho_ten\",\"ten_goi\",\"zalo_id\",\"vai_tro\",\"ca_mac_dinh\",\"luong_cung\",\"phep_nam\",\"ngay_vao_lam\",\"trang_thai\",\"ghi_chu\"],\"CA_LAM\":[\"ma_ca\",\"ten_ca\",\"gio_bat_dau\",\"gio_ket_thuc\",\"an_han_phut\",\"nghi_giua_ca_phut\",\"so_nguoi_toi_thieu\",\"bi_danh\"],\"NGAY_LE\":[\"ngay\",\"ten_le\",\"ghi_chu\"],\"CAU_HINH\":[\"khoa\",\"gia_tri\",\"mo_ta\"],\"CHAM_CONG\":[\"key\",\"ngay\",\"ma_nv\",\"ho_ten\",\"ma_ca\",\"doi_ca\",\"gio_vao\",\"gio_ra\",\"phut_lam\",\"phut_muon\",\"phut_ve_som\",\"phut_ot\",\"cong\",\"trang_thai\",\"co\",\"ghi_chu\",\"sua_tay\"],\"BAO_CAO\":[\"key\",\"ngay\",\"ma_nv\",\"ho_ten\",\"ma_ca\",\"thoi_gian_gui\",\"ly_do_chua_chot\",\"cau_hoi_khach\",\"san_pham_quan_tam\",\"de_xuat\",\"cmt_rep\",\"tin_rep\",\"khach_tu_van\",\"don_chot\",\"doanh_so\",\"task\",\"muc_trong\",\"noi_dung_goc\"],\"DON_PHEP\":[\"ma_don\",\"ngay_tao\",\"ma_nv\",\"ho_ten\",\"tu_ngay\",\"den_ngay\",\"so_ngay\",\"ly_do\",\"trang_thai\",\"nguoi_duyet\",\"thoi_gian_duyet\",\"ghi_chu_duyet\",\"so_ngay_co_luong\",\"gap\",\"da_nhac\"],\"BANG_LUONG\":[\"key\",\"ky\",\"ma_nv\",\"ho_ten\",\"cong_chuan\",\"cong\",\"phep_nam\",\"ngay_le\",\"ngay_nghi_tuan\",\"khong_phep\",\"cong_tinh_luong\",\"cong_them\",\"luong_cung\",\"don_gia_gio\",\"luong_theo_cong\",\"gio_ot_thuong\",\"tien_ot_thuong\",\"gio_ot_ngay_nghi\",\"tien_ot_ngay_nghi\",\"gio_ot_le\",\"tien_ot_le\",\"luong_13\",\"quy_13\",\"thuc_linh\",\"xep_loai\",\"diem\",\"trang_thai\",\"nguoi_duyet\",\"thoi_gian_duyet\",\"da_gui_sep\",\"ghi_chu_sep\",\"thoi_gian_chot\"],\"LOG_ZALO\":[\"thoi_gian\",\"zalo_id\",\"ten_zalo\",\"chat_id\",\"loai_chat\",\"loai_lenh\",\"noi_dung\",\"ket_qua\",\"message_id\"]};\nconst inp = $('Lọc & chuẩn hoá').first().json;\nconst rows = n => { try { return $(n).all().map(i => i.json); } catch (e) { return []; } };\nconst d = SEN.prep({ nv: rows('Đọc NHAN_VIEN'), ca: rows('Đọc CA_LAM'), cauhinh: rows('Đọc CAU_HINH'), le: rows('Đọc NGAY_LE'), cc: rows('Đọc CHAM_CONG'), bc: rows('Đọc BAO_CAO'), don: rows('Đọc DON_PHEP'), luong: rows('Đọc BANG_LUONG') });\nlet acts = [];\ntry {\n  acts = inp.mode === 'msg' ? SEN.handleMessage(d, inp.ev) : SEN.handleTick(d, inp.ms);\n} catch (e) {\n  if (inp.mode === 'msg') acts = [{ _op: 'send', chat_id: inp.ev.chat_id, text: '⚠️ Sen gặp lỗi khi xử lý, quản lý kiểm tra n8n giúp nhé. (' + e.message + ')' }];\n  else throw e;\n}\nconst out = [];\nfor (const a of acts) {\n  if (a._op === 'send') { if (a.chat_id) out.push({ json: { chat_id: a.chat_id, text: a.text } }); continue; }\n  const row = {};\n  (HEADERS[a._sheet] || []).forEach(h => { if (a[h] !== undefined) row[h] = a[h] == null ? '' : a[h]; });\n  out.push({ json: row });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "ec6bcd98-2cc4-4029-b161-4eada052ea11",
+      "name": "Phân loại",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1520,
+        100
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 6,
+        "output": "={{ $json.loai_lenh !== undefined ? 4 : $json.thoi_gian_gui !== undefined ? 1 : $json.ma_don !== undefined ? 2 : $json.ky !== undefined ? 3 : $json.gio_vao !== undefined ? 0 : 5 }}"
+      }
+    },
+    {
+      "id": "4f954f2b-958d-4d27-9256-b27ac18ca262",
+      "name": "Ghi CHAM_CONG",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        -260
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CHAM_CONG",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      }
+    },
+    {
+      "id": "04366eb5-b725-4523-8173-401e7e9a5f16",
+      "name": "Ghi BAO_CAO",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        -110
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "BAO_CAO",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      }
+    },
+    {
+      "id": "5f14752f-882b-470a-99e4-b4bc4eca1d48",
+      "name": "Ghi DON_PHEP",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        40
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "DON_PHEP",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ma_don"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      }
+    },
+    {
+      "id": "639d47d1-ea98-4995-9e09-7da7c7f07011",
+      "name": "Ghi BANG_LUONG",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        190
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "BANG_LUONG",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      }
+    },
+    {
+      "id": "e26709f6-3249-4b55-b6e9-9b633659ef5c",
+      "name": "Nhật ký LOG_ZALO",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        340
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('⚙️ Cài đặt').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "LOG_ZALO",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      }
+    },
+    {
+      "id": "12e03db9-8cac-460c-a0aa-a6e4d1c29d9f",
+      "name": "Gửi tin Zalo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        520
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://bot-api.zaloplatforms.com/bot{{ $('⚙️ Cài đặt').first().json.BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.chat_id, text: $json.text }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 500
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "2e49bc3d-e6ce-4971-ac6b-edf881b6d3b5",
+      "name": "▶ Đăng ký webhook (chạy 1 lần)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1000,
+        560
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ddc78055-1fa9-4d85-b39f-67b48c0fbbc2",
+      "name": "Thông tin webhook",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -760,
+        560
+      ],
+      "parameters": {
+        "mode": "manual",
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bfab4a24-1f91-4548-a197-79f496545702",
+              "name": "BOT_TOKEN",
+              "value": "DAN_BOT_TOKEN_CUA_SEN_VAO_DAY",
+              "type": "string"
+            },
+            {
+              "id": "d996497e-063f-4f07-b68e-6edfef69d6f2",
+              "name": "WEBHOOK_URL",
+              "value": "https://TEN-MIEN-N8N-CUA-BAN/webhook/sen-zalo",
+              "type": "string"
+            },
+            {
+              "id": "81e7145e-249e-425c-90fe-8834b6acfbf5",
+              "name": "WEBHOOK_SECRET",
+              "value": "doi-chuoi-bi-mat-nay-8-ky-tu-tro-len",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6a77e610-adf5-4da4-b4f4-0373b47bed7b",
+      "name": "Zalo setWebhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -540,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://bot-api.zaloplatforms.com/bot{{ $json.BOT_TOKEN }}/setWebhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.WEBHOOK_URL, secret_token: $json.WEBHOOK_SECRET }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "1e73c356-0bed-424c-947b-8a6ef87cd8d7",
+      "name": "Ghi chú 23",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1060,
+        -330
+      ],
+      "parameters": {
+        "content": "## 🌸 Bot Sen – chấm công Team Sale\n1. Mở **⚙️ Cài đặt**: dán BOT_TOKEN, đổi WEBHOOK_SECRET, kiểm tra SHEET_ID.\n2. Chọn credential Google Sheets cho **8 node Đọc** và **5 node Ghi**.\n3. Bật workflow (Active).\n4. Chạy tay nhánh **▶ Đăng ký webhook** 1 lần (dùng Production URL của node Zalo Webhook).\n\nQuy tắc chấm công / OT / giờ nhắc: sửa tab **CAU_HINH** trong Google Sheet.",
+        "width": 520,
+        "height": 300,
+        "color": 4
+      }
+    },
+    {
+      "id": "a6f743cb-9ae1-43c7-bd7d-30045dd01d25",
+      "name": "Ghi chú 24",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -360,
+        -110
+      ],
+      "parameters": {
+        "content": "### Đọc toàn bộ dữ liệu\nMỗi tin nhắn và mỗi nhịp 15 phút, Sen đọc lại các tab để luôn dùng số mới nhất.",
+        "width": 1640,
+        "height": 180,
+        "color": 7
+      }
+    },
+    {
+      "id": "fb1cb4bd-77f2-457e-8680-1cbc0e722004",
+      "name": "Ghi chú 25",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1480,
+        -420
+      ],
+      "parameters": {
+        "content": "### Ghi kết quả & trả lời\nPhân loại theo cột: CHAM_CONG · BAO_CAO · DON_PHEP · BANG_LUONG · LOG_ZALO · gửi Zalo",
+        "width": 560,
+        "height": 140,
+        "color": 6
+      }
+    },
+    {
+      "id": "aae6ba0f-72fc-4b1c-b7e3-5c6aba6f0547",
+      "name": "Ghi chú 26",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1060,
+        470
+      ],
+      "parameters": {
+        "content": "### Đăng ký webhook với Zalo\nChỉ chạy lại khi đổi token/URL/secret.",
+        "width": 700,
+        "height": 260,
+        "color": 3
+      }
+    }
+  ],
+  "connections": {
+    "Zalo Webhook": {
+      "main": [
+        [
+          {
+            "node": "⚙️ Cài đặt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lịch mỗi 15 phút": {
+      "main": [
+        [
+          {
+            "node": "⚙️ Cài đặt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚙️ Cài đặt": {
+      "main": [
+        [
+          {
+            "node": "Lọc & chuẩn hoá",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lọc & chuẩn hoá": {
+      "main": [
+        [
+          {
+            "node": "Đọc NHAN_VIEN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc NHAN_VIEN": {
+      "main": [
+        [
+          {
+            "node": "Đọc CA_LAM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc CA_LAM": {
+      "main": [
+        [
+          {
+            "node": "Đọc CAU_HINH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc CAU_HINH": {
+      "main": [
+        [
+          {
+            "node": "Đọc NGAY_LE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc NGAY_LE": {
+      "main": [
+        [
+          {
+            "node": "Đọc CHAM_CONG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc CHAM_CONG": {
+      "main": [
+        [
+          {
+            "node": "Đọc BAO_CAO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc BAO_CAO": {
+      "main": [
+        [
+          {
+            "node": "Đọc DON_PHEP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc DON_PHEP": {
+      "main": [
+        [
+          {
+            "node": "Đọc BANG_LUONG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đọc BANG_LUONG": {
+      "main": [
+        [
+          {
+            "node": "🌸 Sen xử lý",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🌸 Sen xử lý": {
+      "main": [
+        [
+          {
+            "node": "Phân loại",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phân loại": {
+      "main": [
+        [
+          {
+            "node": "Ghi CHAM_CONG",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ghi BAO_CAO",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ghi DON_PHEP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ghi BANG_LUONG",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nhật ký LOG_ZALO",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gửi tin Zalo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "▶ Đăng ký webhook (chạy 1 lần)": {
+      "main": [
+        [
+          {
+            "node": "Thông tin webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Thông tin webhook": {
+      "main": [
+        [
+          {
+            "node": "Zalo setWebhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
