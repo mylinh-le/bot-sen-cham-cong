@@ -2,6 +2,8 @@
 
 Hệ thống chấm công, báo cáo cuối ca, phép năm, xếp loại và tính lương cho team sale, **vận hành hoàn toàn qua nhóm Zalo**. Nhân viên chỉ cần nhắn bot trong nhóm, sếp nhận báo cáo ngay trên Zalo, quản lý xem dashboard và in bảng lương trên một trang web.
 
+**▶ Xem demo trang quản lý:** https://mylinh-le.github.io/bot-sen-cham-cong/ (dashboard, bảng công, hiệu quả, phép, bảng lương – dữ liệu giả, không cần cài gì).
+
 > Bản demo: dữ liệu mẫu là **nhân viên giả**. Không chứa token, khoá hay ID thật – bạn tự điền khi cài.
 
 ```
