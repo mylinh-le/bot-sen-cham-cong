@@ -40,6 +40,8 @@ Quy tắc mặc định (sửa trong tab `CAU_HINH`, không cần sửa code): c
 
 ## Cài đặt nhanh
 
+> Bản đang dùng thật cho team chạy trên **n8n Cloud** (tài khoản công ty), bot hoạt động 24/7. Hướng dẫn Windows + ngrok bên dưới dành cho chạy thử miễn phí trên máy cá nhân; workflow giống nhau, chỉ khác link webhook.
+
 1. **Zalo:** tạo bot ở [bot.zaloplatforms.com](https://bot.zaloplatforms.com), lấy Bot Token, thêm bot vào nhóm.
 2. **Google Sheet:** upload `sheet-template/Mau-Google-Sheet-du-lieu-demo.xlsx` lên Google Drive → *Mở bằng Google Trang tính*. Không đổi tên tab/cột.
 3. **Google Cloud:** tạo project, bật Google Sheets API + Drive API, tạo Service Account + key JSON, **chia sẻ Sheet** cho email service account (quyền Chỉnh sửa).
