@@ -7,7 +7,7 @@ const SET = '⚙️ Cài đặt';
 const FILTER = 'Lọc & chuẩn hoá';
 const READS = [['NHAN_VIEN', 'nv'], ['CA_LAM', 'ca'], ['CAU_HINH', 'cauhinh'], ['NGAY_LE', 'le'], ['CHAM_CONG', 'cc'], ['BAO_CAO', 'bc'], ['DON_PHEP', 'don'], ['BANG_LUONG', 'luong']];
 
-const filterCode = `// Nhận tin từ Zalo Bot hoặc nhịp lịch 15 phút
+const filterCode = `// Nhận tin từ Zalo Bot hoặc nhịp lịch
 const set = $('${SET}').first().json;
 const j = $input.first().json;
 // --- Nhịp lịch ---
@@ -65,15 +65,15 @@ const sheet = name => ({ __rl: true, value: name, mode: 'name' });
 
 nodes.push({ id: uid(), name: 'Zalo Webhook', type: 'n8n-nodes-base.webhook', typeVersion: 2, position: [-1000, 0], webhookId: uid(),
   parameters: { httpMethod: 'POST', path: 'sen-zalo', responseMode: 'onReceived', options: {} } });
-nodes.push({ id: uid(), name: 'Lịch mỗi 15 phút', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [-1000, 220],
-  parameters: { rule: { interval: [{ field: 'cronExpression', expression: '*/15 * * * *' }] } } });
+nodes.push({ id: uid(), name: 'Lịch mốc cố định', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [-1000, 220],
+  parameters: { rule: { interval: [{ field: 'cronExpression', expression: '30 6,8,14 * * *' }, { field: 'cronExpression', expression: '0 8 * * *' }, { field: 'cronExpression', expression: '30 22 * * *' }] } } });
 nodes.push({ id: uid(), name: SET, type: 'n8n-nodes-base.set', typeVersion: 3.4, position: [-760, 100],
   parameters: { mode: 'manual', includeOtherFields: true, options: {}, assignments: { assignments: [
     { id: uid(), name: 'BOT_TOKEN', value: 'DAN_BOT_TOKEN_CUA_SEN_VAO_DAY', type: 'string' },
     { id: uid(), name: 'WEBHOOK_SECRET', value: 'doi-chuoi-bi-mat-nay-8-ky-tu-tro-len', type: 'string' },
     { id: uid(), name: 'SHEET_ID', value: 'DAN_ID_GOOGLE_SHEET_VAO_DAY', type: 'string' }] } } });
 nodes.push({ id: uid(), name: FILTER, type: 'n8n-nodes-base.code', typeVersion: 2, position: [-540, 100], parameters: { jsCode: filterCode } });
-link('Zalo Webhook', SET); link('Lịch mỗi 15 phút', SET); link(SET, FILTER);
+link('Zalo Webhook', SET); link('Lịch mốc cố định', SET); link(SET, FILTER);
 
 let prev = FILTER;
 READS.forEach(([s], i) => {
@@ -124,7 +124,7 @@ link('▶ Đăng ký webhook (chạy 1 lần)', 'Thông tin webhook'); link('Th�
 const note = (content, pos, w, h, color) => nodes.push({ id: uid(), name: 'Ghi chú ' + nodes.length, type: 'n8n-nodes-base.stickyNote', typeVersion: 1, position: pos,
   parameters: { content, width: w, height: h, color } });
 note('## 🌸 Bot Sen – chấm công Team Sale\n1. Mở **⚙️ Cài đặt**: dán BOT_TOKEN, đổi WEBHOOK_SECRET, kiểm tra SHEET_ID.\n2. Chọn credential Google Sheets cho **8 node Đọc** và **5 node Ghi**.\n3. Bật workflow (Active).\n4. Chạy tay nhánh **▶ Đăng ký webhook** 1 lần (dùng Production URL của node Zalo Webhook).\n\nQuy tắc chấm công / OT / giờ nhắc: sửa tab **CAU_HINH** trong Google Sheet.', [-1060, -330], 520, 300, 4);
-note('### Đọc toàn bộ dữ liệu\nMỗi tin nhắn và mỗi nhịp 15 phút, Sen đọc lại các tab để luôn dùng số mới nhất.', [-360, -110], 1640, 180, 7);
+note('### Đọc toàn bộ dữ liệu\nMỗi tin nhắn và mỗi nhịp lịch, Sen đọc lại các tab để luôn dùng số mới nhất.', [-360, -110], 1640, 180, 7);
 note('### Ghi kết quả & trả lời\nPhân loại theo cột: CHAM_CONG · BAO_CAO · DON_PHEP · BANG_LUONG · LOG_ZALO · gửi Zalo', [1480, -420], 560, 140, 6);
 note('### Đăng ký webhook với Zalo\nChỉ chạy lại khi đổi token/URL/secret.', [-1060, 470], 700, 260, 3);
 
