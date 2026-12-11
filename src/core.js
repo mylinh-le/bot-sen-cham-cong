@@ -61,7 +61,7 @@ const SEN = (() => {
     NGAY_NGHI_TUAN: 4, GIO_CONG_CHUAN: 8, NGUONG_NUA_CONG_GIO: 4, CONG_QUEN_KET_CA: 0.5,
     OT_TOI_THIEU_PHUT: 30, HE_SO_OT_THUONG: 1.5, HE_SO_OT_NGAY_NGHI: 2, HE_SO_OT_LE: 3,
     CANH_BAO_OT_GIO: 4, TU_DONG_DONG_SAU_GIO: 2, NHAC_BAO_CAO_SAU_PHUT: 30, NHAC_DON_SAU_GIO: 12,
-    NHAC_DAU_CA_SAU_PHUT: 15, GIO_TONG_KET_NGAY: '22:30', GIO_TONG_KET_TUAN: '08:00', GIO_TONG_KET_THANG: '08:00',
+    NHAC_DAU_CA_SAU_PHUT: 30, GIO_TONG_KET_NGAY: '22:30', GIO_TONG_KET_TUAN: '08:00', GIO_TONG_KET_THANG: '08:00',
     LUONG13_THANG: '4,7,10,1', PHEP_NAM_MAC_DINH: 12,
     TS_NANG_SUAT: 30, TS_KET_QUA: 30, TS_CHUYEN_CAN: 15, TS_DUNG_GIO: 10, TS_BAO_CAO: 15,
     XL_A: 85, XL_B: 70, XL_C: 50, TRU_DIEM_KHONG_PHEP: 5,
@@ -714,7 +714,7 @@ const SEN = (() => {
     return done(cmd.type);
   }
 
-  // ================= LỊCH TỰ ĐỘNG (chạy mỗi 15 phút) =================
+  // ================= LỊCH TỰ ĐỘNG (chạy theo các mốc cố định trong ngày) =================
   function handleTick(d, nowMs, stepMin = 15) {
     const acts = [];
     const L = local(nowMs), today = L.date, nowStr = L.str;
