@@ -58,7 +58,7 @@ const T = {
     ['HE_SO_OT_NGAY_NGHI', 2, 'Đi làm ngày nghỉ tuần'], ['HE_SO_OT_LE', 3, 'Đi làm ngày lễ (cộng thêm ngoài lương ngày lễ)'],
     ['CANH_BAO_OT_GIO', 4, 'OT quá số giờ này/ngày thì gắn cờ'], ['LUONG13_THANG', '4,7,10,1', 'Tháng trả lương tháng 13 (mỗi lần = lương cứng ÷ 4)'],
     ['PHEP_NAM_MAC_DINH', 12, 'Quỹ phép năm mặc định'],
-    ['NHAC_DAU_CA_SAU_PHUT', 15, 'Nhắc danh sách ca sau giờ bắt đầu'], ['NHAC_BAO_CAO_SAU_PHUT', 30, 'Nhắc báo cáo sau khi kết ca'],
+    ['NHAC_DAU_CA_SAU_PHUT', 30, 'Nhắc danh sách ca sau giờ bắt đầu'], ['NHAC_BAO_CAO_SAU_PHUT', 30, 'Nhắc báo cáo sau khi kết ca'],
     ['NHAC_DON_SAU_GIO', 12, 'Nhắc sếp đơn chờ quá lâu'], ['GIO_TONG_KET_NGAY', '22:30', 'Gửi sếp tổng kết ngày'],
     ['GIO_TONG_KET_TUAN', '08:00', 'Thứ 2 – gửi sếp xếp hạng tuần'], ['GIO_TONG_KET_THANG', '08:00', 'Ngày 1 – gửi sếp tổng kết tháng'],
     ['TS_NANG_SUAT', 30, 'Điểm: cmt+tin xử lý/ca so với người cao nhất'], ['TS_KET_QUA', 30, 'Điểm: đơn chốt/ca so với người cao nhất'],
