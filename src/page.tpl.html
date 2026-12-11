@@ -200,7 +200,7 @@ td.r,th.r{text-align:right}
   <div id="payMsg"></div>
   <div class="payhead" id="payHead"></div>
   <div class="scroll"><table class="pay" id="payTbl"></table></div>
-  <p class="note">"Gửi sếp duyệt" ghi bảng vào tab BANG_LUONG với trạng thái Chờ duyệt; trong vòng 15 phút Sen nhắn riêng cho sếp. Sếp trả lời "duyệt lương" là tháng được khoá.</p>
+  <p class="note">"Gửi sếp duyệt" ghi bảng vào tab BANG_LUONG với trạng thái Chờ duyệt; ở mốc lịch kế tiếp Sen nhắn riêng cho sếp. Sếp trả lời "duyệt lương" là tháng được khoá.</p>
 </div></section>
 
 <style>
@@ -459,7 +459,7 @@ async function sendPay(){
     for(let i=0;i<blank;i++) vals.push(HEAD.BANG_LUONG.map(()=>''));
     await writeRange(`BANG_LUONG!A2:AF${vals.length+1}`,vals);
     S.raw.BANG_LUONG=out.map((r,i)=>Object.assign({row_number:i+2},r)); build(S.raw);
-    renderPay(); renderTop(); $('payMsg').innerHTML='<p class="msg ok">Đã ghi bảng lương với trạng thái Chờ duyệt. Sen sẽ nhắn riêng cho sếp trong vòng 15 phút.</p>';
+    renderPay(); renderTop(); $('payMsg').innerHTML='<p class="msg ok">Đã ghi bảng lương với trạng thái Chờ duyệt. Sen sẽ nhắn riêng cho sếp ở mốc lịch kế tiếp.</p>';
   }catch(e){ $('payMsg').innerHTML=`<p class="msg">${e.code==='demo'?'Đang xem dữ liệu mẫu – kết nối Google Sheet để gửi duyệt.':'Chưa ghi được: '+esc(e.message||e.code)}</p>`; }
 }
 function printableHTML(ym){
