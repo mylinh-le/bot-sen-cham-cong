@@ -39,7 +39,7 @@ NHAN_VIEN (mã, họ tên, Zalo ID, vai trò Sếp/Quản lý/Sale, ca mặc đ�
 ## 7. Xếp loại (100 điểm, trọng số trong CAU_HINH)
 Năng suất 30 (cmt+tin/ca) · Kết quả 30 (đơn/ca) · Chuyên cần 15 · Đúng giờ 10 · Báo cáo đủ 15. A ≥ 85 · B 70–84 · C 50–69 · D < 50.
 
-## 8. Tự động (lịch 15 phút)
+## 8. Tự động (lịch mốc cố định: 6h30, 8h30, 14h30 nhắc đầu ca · 8h00 · 22h30)
 Nhắc đầu từng ca · tự đóng ca quên kết ca · nhắc thiếu báo cáo · nhắc đơn chờ · gửi bảng lương chờ duyệt · tổng kết ngày 22h30 · xếp hạng tuần 8h thứ 2 · tổng kết tháng ngày 1.
 
 ## Rủi ro
